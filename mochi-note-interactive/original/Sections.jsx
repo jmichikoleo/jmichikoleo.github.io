@@ -1,0 +1,404 @@
+// No. 002's chapters, as book pages.
+// Each builder: (section, mode, ui, issue) → [page nodes]. More items = more pages.
+import { useState } from 'react'
+import MochisNote from '../../../brand/MochisNote.jsx'
+import Photo from '../../../primitives/Photo.jsx'
+import Rich from '../../../primitives/Rich.jsx'
+import paginate from '../../../primitives/paginate.js'
+import { PHOTO_PALETTE } from '../parts/palette.js'
+import { clean, cleanList, readMinutes, DEV } from '../parts/visibility.js'
+import { savedList } from '../parts/reader.js'
+import { downloadReceipt, downloadList } from '../parts/receipt.js'
+import { EXTRA_PAGES } from './Extras.jsx'
+import { CARD_PAGES } from './Cards.jsx'
+
+const spread = (mode) => mode === 'spread'
+const chunk = (arr = [], n) => Array.from({ length: Math.ceil(arr.length / n) }, (_, i) => arr.slice(i * n, i * n + n))
+const cap = (mode) => (spread(mode) ? [2000, 2000] : [1150, 1150])
+// sample items (placeholders while the issue is being made) never reach readers
+const realItems = (items = []) => items.filter((it) => it.title && (DEV || it.sample !== 'yes'))
+const saveKey = (section, it) => `${section.id}:${it.title}`
+
+function Flag({ status }) {
+  if (!DEV || status === 'published') return null
+  return <span className="np-flag">draft · only you</span>
+}
+
+function Kicker({ section, children }) {
+  return <p className="np-kicker"><span>{section.label}</span>{children}<Flag status={section.status} /></p>
+}
+
+// ♡ Save — puts a curated item on the reader's own list.
+function SaveButton({ section, it, ui }) {
+  const key = saveKey(section, it)
+  const on = ui.reader.isSaved(key)
+  return (
+    <button
+      className={`np-heart ${on ? 'is-on' : ''}`}
+      aria-pressed={on}
+      aria-label={on ? `Remove ${it.title} from your list` : `Save ${it.title} to your list`}
+      onClick={() => ui.reader.toggleSave(key, { title: it.title, category: it.category || section.label, blurb: it.blurb || '', image: it.image || '', url: it.url || '', from: section.label })}
+    >
+      {on ? '♥ saved' : '♡ save'}
+    </button>
+  )
+}
+
+function Prose({ paras, drop }) {
+  return (
+    <div className="np-prose">
+      {paras.map((p, i) => {
+        const first = drop && i === 0 && !p.cont
+        const lead = first ? (p.text.match(/^([[("“‘']*)(.)/) || []) : []
+        return (
+          <p key={i} className={`np-prose__p ${p.cont ? 'is-cont' : ''} ${first ? 'has-drop' : ''}`}>
+            {first && lead[2] ? <>{lead[1]}<span className="np-drop">{lead[2]}</span><Rich text={p.text.slice(lead[0].length)} /></> : <Rich text={p.text} />}
+          </p>
+        )
+      })}
+    </div>
+  )
+}
+
+function flowWithInserts(section, mode, wrap) {
+  const chunks = paginate(cleanList(section.body), cap(mode))
+  const pulls = cleanList(section.pulls)
+  const images = (section.images || []).filter((im) => im.image || im.caption)
+  const pages = []
+  let started = 0
+  const placed = new Set()
+  chunks.forEach((paras, j) => {
+    pages.push({ kind: 'prose', paras, first: j === 0 })
+    started += paras.filter((p) => !p.cont).length
+    pulls.forEach((q, k) => { if (!placed.has('q' + k) && Number(q.after) <= started) { placed.add('q' + k); pages.push({ kind: 'pull', q }) } })
+    images.forEach((im, k) => { if (!placed.has('i' + k) && Number(im.after) <= started) { placed.add('i' + k); pages.push({ kind: 'image', im, k }) } })
+  })
+  return pages.map(wrap)
+}
+
+/* ── Editor's Note ─────────────────────────────────────── */
+function note(section, mode) {
+  const body = cleanList(section.body)
+  const total = body.reduce((n, p) => n + p.length + 60, 0)
+  const chunks = total <= (spread(mode) ? 1800 : 1050)
+    ? [body.map((text) => ({ text }))]
+    : paginate(body, spread(mode) ? [1500, 1800] : [900, 1150], { keepParagraphs: true })
+  return chunks.map((paras, i) => (
+    <div className="np-pagecol np-letter">
+      {i === 0 && <><Kicker section={section} /><h2 className="np-h">{section.title}</h2></>}
+      <MochisNote className="np-note" showLabel={i === 0} showSign={i === chunks.length - 1}>
+        {paras.map((p, k) => <p key={k}><Rich text={p.text} /></p>)}
+      </MochisNote>
+    </div>
+  ))
+}
+
+/* ── The Want List (dark spreads) + the reader's own list ── */
+function Pin({ section, it, i, ui }) {
+  return (
+    <li className="np-pin" style={{ '--r': `${[-1.6, 1.2, -0.8, 1.8, -1.2, 0.9][i % 6]}deg` }}>
+      <figure className="np-pin__frame">
+        <Photo src={it.image} tone={i} palette={PHOTO_PALETTE} alt={it.title} />
+        {it.category && <span className="np-pin__cat">{it.category}</span>}
+        {DEV && it.sample === 'yes' && <span className="np-pin__sample">sample</span>}
+      </figure>
+      <p className="np-pin__title">{it.title}</p>
+      {it.blurb && <p className="np-pin__note np-hand"><Rich text={it.blurb} /></p>}
+      <p className="np-pin__actions">
+        <SaveButton section={section} it={it} ui={ui} />
+        {it.url && <a href={it.url} target="_blank" rel="noopener noreferrer">{it.linkLabel || 'where to find it'} ↗</a>}
+      </p>
+    </li>
+  )
+}
+
+function MyList({ ui, issue, items, first, all }) {
+  const r = ui.reader
+  const [busy, setBusy] = useState(false)
+  return (
+    <div className="np-pagecol np-mine">
+      <p className="np-kicker"><span>Saved by you</span><span>private · on this device</span></p>
+      {first && <h2 className="np-h">{r.name ? `${r.name}’s want list` : 'Your want list'}</h2>}
+      {first && <p className="np-dek">Mochi curated the list. These are the ones you kept.</p>}
+      {items.length === 0 ? (
+        <p className="np-mine__empty np-hand">nothing saved yet — tap ♡ save on anything in the issue</p>
+      ) : (
+        <ol className="np-mine__list">
+          {items.map((it) => (
+            <li key={it.key}>
+              <span className="n">{String(all.indexOf(it) + 1).padStart(2, '0')}</span>
+              <span className="t">
+                {it.url ? <a href={it.url} target="_blank" rel="noopener noreferrer">{it.title} ↗</a> : it.title}
+                <small>{[it.category, it.from].filter(Boolean).join(' · ')}</small>
+              </span>
+              <button onClick={() => r.removeSaved(it.key)} aria-label={`Remove ${it.title} from your list`}>×</button>
+            </li>
+          ))}
+        </ol>
+      )}
+      {first && all.length > 0 && (
+        <div className="np-mine__actions">
+          <button className="np-btn" disabled={busy} onClick={async () => { setBusy(true); await downloadList({ items: all, name: r.name, issue }); setBusy(false) }}>
+            {busy ? 'Saving…' : 'Download my list'}
+          </button>
+          <button className="np-textbtn" onClick={() => { if (confirm('Remove everything from your list?')) r.clearSaved() }}>Clear my list</button>
+        </div>
+      )}
+    </div>
+  )
+}
+
+function wantlist(section, mode, ui, issue) {
+  const items = realItems(section.items)
+  const mine = savedList(ui.reader.saved)
+  const pins = (list, offset) => (
+    <ul className="np-pins">{list.map((it, j) => <Pin key={it.title + j} section={section} it={it} i={offset + j} ui={ui} />)}</ul>
+  )
+  const pages = [
+    <div className="np-pagecol np-darkpage">
+      <Kicker section={section}><span>{items.length} things</span></Kicker>
+      <h2 className="np-want__title">{section.title}</h2>
+      {clean(section.dek) && <p className="np-dek">{clean(section.dek)}</p>}
+      <p className="np-want__mine np-hand" aria-live="polite">{mine.length ? `on your list · ${mine.length} ♥` : 'tap ♡ save on anything you want'}</p>
+      {pins(items.slice(0, 2), 0)}
+    </div>,
+  ]
+  chunk(items.slice(2), 4).forEach((g, k) => pages.push(<div className="np-pagecol np-darkpage np-center">{pins(g, 2 + k * 4)}</div>))
+  // the reader's own list follows Mochi's
+  const per = spread(mode) ? 8 : 5
+  const groups = mine.length ? chunk(mine, per) : [[]]
+  groups.forEach((g, p) => pages.push(<MyList ui={ui} issue={issue} items={g} all={mine} first={p === 0} />))
+  return pages
+}
+
+/* ── Long reads ────────────────────────────────────────── */
+function ArticleOpen({ section, issue, dark }) {
+  const sub = clean(section.subtitle)
+  const g = section.guest || {}
+  return (
+    <div className={`np-pagecol np-open ${dark ? 'np-dark' : ''}`}>
+      {section.id !== 'money' && (
+        <figure className="np-open__img">
+          <Photo src={section.cover?.image || g.image} tone={3} palette={PHOTO_PALETTE} alt={section.cover?.caption || section.title} />
+          {section.cover?.caption && <figcaption>{section.cover.caption}</figcaption>}
+        </figure>
+      )}
+      {section.id === 'money' && section.priceTag?.now && (
+        <div className="np-pricetag" aria-label={`Was ${section.priceTag.was}, now ${section.priceTag.now}`}>
+          <span className="np-pricetag__hole" aria-hidden="true" />
+          {section.priceTag.was && <s>{section.priceTag.was}</s>}
+          <strong>{section.priceTag.now}</strong>
+          {section.priceTag.footnote && <span className="np-hand">{section.priceTag.footnote}</span>}
+        </div>
+      )}
+      <Kicker section={section}><span>No. {issue.number}</span></Kicker>
+      <h2 className="np-open__title">{section.title}</h2>
+      {sub && <p className="np-dek">{sub}</p>}
+      <p className="np-meta">
+        <span>By {section.id === 'guest' ? (g.name || (DEV ? '[guest writer’s name]' : 'a guest writer')) : g.name || 'Mochi'}</span>
+        <span>{readMinutes(section.body)} min read</span>
+        {section.date && <span>{section.date}</span>}
+      </p>
+      {section.id === 'guest' && (g.bio || g.image) && (
+        <div className="np-open__guest">
+          {g.image && section.cover?.image && <Photo src={g.image} tone={1} palette={PHOTO_PALETTE} alt={g.name || 'The guest writer'} className="np-open__portrait" />}
+          {g.bio && <p className="np-open__bio">{g.bio}</p>}
+        </div>
+      )}
+    </div>
+  )
+}
+
+function longread(section, mode, ui, issue) {
+  const dark = section.id === 'money'
+  const tone = dark ? 'np-dark' : ''
+  const pages = [<ArticleOpen section={section} issue={issue} dark={dark} />]
+  flowWithInserts(section, mode, (pg) => {
+    if (pg.kind === 'pull') return <div className={`np-pagecol np-center ${dark ? 'np-dark' : 'np-darkpage'}`}><blockquote className="np-pull"><Rich text={pg.q.text} /></blockquote></div>
+    if (pg.kind === 'image') return (
+      <div className={`np-pagecol np-center ${tone}`}>
+        <figure className="np-inline"><Photo src={pg.im.image} tone={pg.k + 2} palette={PHOTO_PALETTE} alt={pg.im.caption || ''} />{pg.im.caption && <figcaption>{pg.im.caption}</figcaption>}</figure>
+      </div>
+    )
+    return <div className={`np-pagecol ${tone}`}><Prose paras={pg.paras} drop={pg.first} /></div>
+  }).forEach((p) => pages.push(p))
+  if (section.id === 'guest') {
+    const last = pages.length - 1
+    pages[last] = (
+      <div className="np-pagecol np-guest-end">
+        {pages[last].props.children}
+        <p className="np-guest-end__back"><span className="np-guest-end__mark">✦</span> The Guest Edit · {issue.title}
+          <button className="np-textbtn" onClick={() => ui.goTo?.(2)}>back to the contents</button>
+        </p>
+      </div>
+    )
+  }
+  const terms = cleanList((section.terms || []).map((t) => ({ ...t, text: t.definition })))
+  if (dark && terms.length) {
+    pages.push(
+      <div className="np-pagecol np-dark np-center">
+        <p className="np-kicker"><span>The fine print</span></p>
+        <ul className="np-tags">
+          {terms.map((t, i) => (
+            <li key={i} className="np-tag" style={{ '--r': `${[-3, 2, -1.5, 3, -2][i % 5]}deg` }}>
+              <span className="np-tag__hole" aria-hidden="true" /><strong>{t.term}</strong><span>{t.definition}</span>
+            </li>
+          ))}
+        </ul>
+      </div>
+    )
+  }
+  return pages
+}
+
+/* ── Recurring columns ─────────────────────────────────── */
+function Row({ section, it, i, ui }) {
+  const by = { watch: 'dir.', read: 'by' }[section.id] || ''
+  return (
+    <li className="np-row">
+      <span className="np-row__n">{String(i + 1).padStart(2, '0')}</span>
+      <Photo src={it.image} tone={i + 1} palette={PHOTO_PALETTE} alt={it.title} className="np-row__img" />
+      <div>
+        <p className="np-row__t">{it.url ? <a href={it.url} target="_blank" rel="noopener noreferrer">{it.title} ↗</a> : it.title}</p>
+        {(it.creator || it.year) && <p className="np-row__meta">{[it.creator && `${by} ${it.creator}`.trim(), it.year].filter(Boolean).join(' · ')}</p>}
+        {it.blurb && <p className="np-row__b"><Rich text={it.blurb} /></p>}
+        <p className="np-row__save"><SaveButton section={section} it={it} ui={ui} /></p>
+      </div>
+    </li>
+  )
+}
+
+function curated(section, mode, ui) {
+  const items = realItems(section.items)
+  const pages = [
+    <div className="np-pagecol">
+      <Kicker section={section} />
+      <h2 className="np-h np-h--big">{section.title || section.label}</h2>
+      {clean(section.intro) && <p className="np-intro np-hand">{clean(section.intro)}</p>}
+      <ol className="np-rows">{items.slice(0, 2).map((it, i) => <Row key={i} section={section} it={it} i={i} ui={ui} />)}</ol>
+    </div>,
+  ]
+  chunk(items.slice(2), 4).forEach((g, k) => pages.push(
+    <div className="np-pagecol"><ol className="np-rows">{g.map((it, j) => <Row key={j} section={section} it={it} i={2 + k * 4 + j} ui={ui} />)}</ol></div>
+  ))
+  return pages
+}
+
+/* ── The Assignment: a private reflection ──────────────── */
+function Reflection({ section, ui }) {
+  const r = ui.reader
+  const qs = cleanList(section.questions)
+  const answers = r.reflection.answers || []
+  const setAnswer = (i, v) => { const a = [...answers]; a[i] = v; r.setReflection({ answers: a }) }
+  const started = r.reflection.want || answers.some(Boolean)
+  return (
+    <div className="np-pagecol np-reflect">
+      <Kicker section={section} />
+      <h2 className="np-h">{section.title}</h2>
+      {clean(section.intro) && <p className="np-dek">{clean(section.intro)}</p>}
+      <label className="np-reflect__want">
+        <span>One thing I want right now</span>
+        <input value={r.reflection.want} maxLength={60} placeholder="e.g. a film camera" onChange={(e) => r.setReflection({ want: e.target.value })} />
+      </label>
+      <ol className="np-reflect__qs">
+        {qs.map((q, i) => (
+          <li key={i}>
+            <label>
+              <span className="q">{q}</span>
+              <textarea rows={2} maxLength={240} value={answers[i] || ''} onChange={(e) => setAnswer(i, e.target.value)} placeholder="a few honest words…" />
+            </label>
+          </li>
+        ))}
+      </ol>
+      <p className="np-reflect__status">
+        {started
+          ? <>Kept privately on this device. <button className="np-textbtn" onClick={() => { if (confirm('Clear your answers?')) r.setReflection({ want: '', answers: [] }) }}>Clear my answers</button></>
+          : 'Nothing you write here leaves this device.'}
+      </p>
+    </div>
+  )
+}
+
+function assignment(section, mode, ui) {
+  return [<Reflection section={section} ui={ui} />]
+}
+
+/* ── The Keepsake: The Want Receipt ────────────────────── */
+const RECEIPT_KEYS = ['own', 'experience', 'become']
+
+function ReceiptPreview({ section, ui, issue }) {
+  const r = ui.reader
+  const prompts = section.prompts || []
+  const items = RECEIPT_KEYS.map((k, i) => ({ label: prompts[i]?.label || k, value: (r.receipt[k] || '').trim() }))
+  const done = items.every((it) => it.value)
+  const [busy, setBusy] = useState('')
+  const dl = async (format) => { setBusy(format); await downloadReceipt({ format, items, name: r.name, issue }); setBusy('') }
+  return (
+    <div className="np-pagecol np-receipt-page">
+      <div className={`np-receipt ${done ? 'is-printed' : ''}`} aria-label="Your Want Receipt">
+        <p className="np-receipt__brand">Curated by Mochi</p>
+        <p className="np-receipt__title">The Want Receipt</p>
+        {section.subtitle && <p className="np-receipt__sub">{section.subtitle}</p>}
+        <p className="np-receipt__issue">No. {issue.number} · {issue.month} {issue.year}</p>
+        <hr />
+        {r.name && <><p className="np-receipt__row"><span>Issued to</span><em className="np-hand">{r.name}</em></p><hr /></>}
+        {items.map((it, i) => (
+          <div key={i} className="np-receipt__item">
+            <span>{String(i + 1).padStart(2, '0')} · {it.label}</span>
+            <em className={it.value ? '' : 'is-blank'}>{it.value || '________________'}</em>
+          </div>
+        ))}
+        <hr className="is-solid" />
+        <p className="np-receipt__row"><span>Total</span><em>everything you wanted</em></p>
+        <p className="np-receipt__bar" aria-hidden="true">||| || ||||| | ||| || |||| || ||| |</p>
+        <p className="np-receipt__thanks">thank you · come back in December</p>
+        {done && <span className="np-receipt__stamp" aria-hidden="true">printed ✓</span>}
+      </div>
+      <div className="np-receipt__actions" aria-live="polite">
+        {done ? (
+          <>
+            <button className="np-btn" disabled={!!busy} onClick={() => dl('wallpaper')}>{busy === 'wallpaper' ? 'Saving…' : 'Save as phone wallpaper'}</button>
+            <button className="np-btn is-ghost" disabled={!!busy} onClick={() => dl('card')}>{busy === 'card' ? 'Saving…' : 'Save as printable card'}</button>
+          </>
+        ) : <p className="np-receipt__hint np-hand">fill in all three wants to print it</p>}
+      </div>
+    </div>
+  )
+}
+
+function keepsake(section, mode, ui, issue) {
+  const r = ui.reader
+  const prompts = section.prompts || []
+  const form = (
+    <div className="np-pagecol np-keep">
+      <Kicker section={section} />
+      <h2 className="np-h">{section.title}</h2>
+      {clean(section.subtitle) && <p className="np-keep__sub">{clean(section.subtitle)}</p>}
+      {clean(section.blurb) && <p className="np-dek">{clean(section.blurb)}</p>}
+      <form className="np-keep__form" onSubmit={(e) => e.preventDefault()}>
+        {RECEIPT_KEYS.map((k, i) => (
+          <label key={k}>
+            <span>{String(i + 1).padStart(2, '0')} · {prompts[i]?.label || k}</span>
+            <input value={r.receipt[k]} maxLength={48} placeholder={prompts[i]?.example ? `e.g. ${prompts[i].example}` : ''} onChange={(e) => r.setReceipt(k, e.target.value)} />
+          </label>
+        ))}
+        <label>
+          <span>Name on the receipt (optional)</span>
+          <input value={r.name} maxLength={24} placeholder="you" onChange={(e) => r.setName(e.target.value)} />
+        </label>
+      </form>
+      <p className="np-keep__note">{spread(mode) ? 'Your receipt prints on the facing page as you type.' : 'Turn the page to see your receipt and save it →'}</p>
+    </div>
+  )
+  return [form, <ReceiptPreview section={section} ui={ui} issue={issue} />]
+}
+
+export const CHAPTER_PAGES = {
+  note, wantlist, assignment, keepsake,
+  essay: longread, money: longread, guest: longread,
+  watch: curated, read: curated, listen: curated, play: curated, wear: curated, internet: curated,
+  ...EXTRA_PAGES,
+  ...CARD_PAGES,
+}
+// the receipt form must face its preview
+export const FACING = new Set(['keepsake', 'notesapp', 'cards'])

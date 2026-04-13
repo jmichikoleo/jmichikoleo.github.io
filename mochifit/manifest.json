@@ -1,0 +1,20 @@
+{
+  "name": "MochiFit — Soft Wellness",
+  "short_name": "MochiFit",
+  "description": "A sleek soft-pink all-in-one health tracker: weight, calories, workouts, steps, BMI.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#fff8fb",
+  "theme_color": "#f8c8dc",
+  "categories": ["health", "lifestyle", "fitness"],
+  "icons": [
+    {
+      "src": "icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

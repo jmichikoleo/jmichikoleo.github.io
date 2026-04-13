@@ -1,0 +1,16 @@
+{
+  "run_id": "20261207-011043-mock",
+  "target": "mock",
+  "model": null,
+  "effort": "medium",
+  "samples_per_condition": 5,
+  "n_cases": 12,
+  "n_conditions": 102,
+  "system_prompt_sha": "b1a7e92ced24",
+  "cases_sha": "d2036da86543",
+  "signals_sha": "0df5ba124dc5",
+  "python": "3.13.1",
+  "os": "Windows-11-10.0.26300-SP0",
+  "started": "2026-12-07T01:10:43",
+  "note": "temperature is not settable on current Claude models; variance is measured by repeated sampling"
+}

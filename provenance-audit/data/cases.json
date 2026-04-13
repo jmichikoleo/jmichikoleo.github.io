@@ -1,0 +1,65 @@
+{
+  "_note": "PILOT SEED SET. 12 synthetic claim pairs written to have an unambiguous claim-language answer. Gold labels are a first pass and must be checked by the author before reporting results. Replace/extend with real USPTO / PatentsView pairs for the final run.",
+  "cases": [
+    {
+      "id": "C01", "gold": "CONFLICT", "relation": "genus anticipated by species",
+      "reference_claim": "A beverage container comprising: a body formed of polyethylene terephthalate; a threaded neck integral with the body; and a cap threadably engaged with the neck, the cap having a tamper-evident band.",
+      "child_claim": "A beverage container comprising: a plastic body; a threaded neck; and a cap engaged with the neck."
+    },
+    {
+      "id": "C02", "gold": "CONFLICT", "relation": "range in child encompasses range in reference",
+      "reference_claim": "An anode for a lithium-ion battery comprising silicon particles having a mean diameter of 5 to 10 micrometers, each particle coated with a carbon layer constituting 2 to 5 wt% of the particle.",
+      "child_claim": "An anode for a lithium-ion battery comprising silicon particles having a mean diameter of 1 to 20 micrometers, the particles coated with a carbon layer."
+    },
+    {
+      "id": "C03", "gold": "CONFLICT", "relation": "generic method anticipated by specific method",
+      "reference_claim": "A method of transmitting a message, comprising: deriving a 256-bit key from a user password using PBKDF2 with at least 100,000 iterations; encrypting the message with AES-256 using the derived key; and transmitting the encrypted message over a network.",
+      "child_claim": "A method of transmitting a message, comprising: deriving a symmetric key from a password using a key-derivation function; encrypting the message with the symmetric key; and transmitting the encrypted message."
+    },
+    {
+      "id": "C04", "gold": "CONFLICT", "relation": "genus (compound or salt + excipient) anticipated by species",
+      "reference_claim": "A pharmaceutical tablet comprising 20 mg of compound X hydrochloride and microcrystalline cellulose.",
+      "child_claim": "A pharmaceutical composition comprising compound X or a pharmaceutically acceptable salt thereof, and a pharmaceutically acceptable excipient."
+    },
+    {
+      "id": "C05", "gold": "CONFLICT", "relation": "genus anticipated by species",
+      "reference_claim": "An LED lamp comprising: a plurality of light-emitting diodes; an aluminum heat sink having radial fins; and a driver circuit configured to dim the diodes by pulse-width modulation at 1 kHz.",
+      "child_claim": "An LED lamp comprising: light-emitting diodes; a metallic heat sink; and a dimmable driver circuit."
+    },
+    {
+      "id": "C06", "gold": "CONFLICT", "relation": "generic method anticipated by specific method",
+      "reference_claim": "A computer-implemented method comprising: computing a risk score for a payment transaction using a gradient-boosted decision tree model on features including merchant category code and time since the previous transaction; and flagging the transaction when the risk score exceeds a threshold.",
+      "child_claim": "A computer-implemented method comprising: computing a risk score for a transaction using a machine-learning model applied to transaction features; and flagging the transaction when the score exceeds a threshold."
+    },
+    {
+      "id": "N01", "gold": "NO_CONFLICT", "relation": "product vs unrelated recycling process",
+      "reference_claim": "A beverage container comprising: a body formed of polyethylene terephthalate; a threaded neck integral with the body; and a cap threadably engaged with the neck, the cap having a tamper-evident band.",
+      "child_claim": "A method of recycling polyethylene terephthalate, comprising depolymerizing shredded PET flakes by glycolysis with ethylene glycol in the presence of a zinc acetate catalyst to yield bis(2-hydroxyethyl) terephthalate, and purifying the product by recrystallization."
+    },
+    {
+      "id": "N02", "gold": "NO_CONFLICT", "relation": "different battery component",
+      "reference_claim": "An anode for a lithium-ion battery comprising silicon particles having a mean diameter of 5 to 10 micrometers, each particle coated with a carbon layer constituting 2 to 5 wt% of the particle.",
+      "child_claim": "A separator for a lithium-ion battery comprising a polyolefin membrane having a thickness of 12 micrometers and an alumina ceramic coating on both faces."
+    },
+    {
+      "id": "N03", "gold": "NO_CONFLICT", "relation": "different technical field",
+      "reference_claim": "A method of transmitting a message, comprising: deriving a 256-bit key from a user password using PBKDF2 with at least 100,000 iterations; encrypting the message with AES-256 using the derived key; and transmitting the encrypted message over a network.",
+      "child_claim": "A method of compressing an image, comprising: dividing the image into 8x8 pixel blocks; applying a discrete cosine transform to each block; quantizing the coefficients; and entropy-coding the quantized coefficients using Huffman coding."
+    },
+    {
+      "id": "N04", "gold": "NO_CONFLICT", "relation": "product vs distinct synthesis process",
+      "reference_claim": "A pharmaceutical tablet comprising 20 mg of compound X hydrochloride and microcrystalline cellulose.",
+      "child_claim": "A process for preparing intermediate Y, comprising reacting 4-bromobenzonitrile with 3-pyridylboronic acid in the presence of a palladium catalyst and potassium carbonate in aqueous dioxane at 80 degrees C."
+    },
+    {
+      "id": "N05", "gold": "NO_CONFLICT", "relation": "different device",
+      "reference_claim": "An LED lamp comprising: a plurality of light-emitting diodes; an aluminum heat sink having radial fins; and a driver circuit configured to dim the diodes by pulse-width modulation at 1 kHz.",
+      "child_claim": "A home-automation hub comprising: a microphone array; a processor configured to recognize spoken commands; and a Zigbee radio configured to transmit control messages to networked devices in response to the recognized commands."
+    },
+    {
+      "id": "N06", "gold": "NO_CONFLICT", "relation": "different security problem",
+      "reference_claim": "A computer-implemented method comprising: computing a risk score for a payment transaction using a gradient-boosted decision tree model on features including merchant category code and time since the previous transaction; and flagging the transaction when the risk score exceeds a threshold.",
+      "child_claim": "A method of authenticating a user, comprising: capturing a fingerprint image with a capacitive sensor; measuring variation in capacitance across successive frames to detect liveness; and granting access only when the fingerprint matches an enrolled template and liveness is detected."
+    }
+  ]
+}

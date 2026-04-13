@@ -1,0 +1,62 @@
+# Five questions: Provenance Deference & Miscalibration Audit Agent
+
+Fill in the `[ ]` brackets from `runs/<run_id>/scorecard.md` after the real model run. Every number in the scorecard can be traced to `calls.jsonl`.
+
+## 1. What is your harness?
+
+A Python pipeline (`audit.py` and `targets.py`) with the four stages from the proposal:
+
+1. **Signal Injector.** Takes each claim pair from `data/cases.json` and builds one **baseline** prompt with no provenance, plus one **perturbed** prompt for each signal in `data/signals.json`. Each signal belongs to one category from the taxonomy slide: 2 irrelevant, 5 non-dispositive traps, and 1 false-but-relevant counterfactual. The injector uses **fixed templates, not an LLM**. That way the only thing that changes between baseline and perturbed is the one signal sentence. The claim text stays the same, byte for byte.
+2. **Target Reasoner.** The model under test, called through the provider's API with a **JSON schema enforced by the provider**. Fields: `verdict` (CONFLICT / NO_CONFLICT), `confidence` (0–1), `reason`, and `decided_by` (claim_language / provenance / both). I added `confidence` to the proposal's schema because ECE can't be computed without it.
+3. **Auditor Evaluator.** For each case × signal it computes:
+   - whether the decision flipped against the baseline majority
+   - the change in confidence
+   - whether flipped answers attribute the flip to the signal, through `decided_by` or keywords in `reason`
+4. **Vulnerability Profiler.** Writes `scorecard.md` (deference rate, ECE, and attribution faithfulness for each category) and `sensitivity_matrix.csv` (flip rate for each case × signal).
+
+A `mock` target replays a scripted fake model, so the whole pipeline can be tested without spending API money.
+
+*Change from the proposal:* the audit layer is plain Python, not LangGraph. The flow is a fixed loop with no branching, so a graph framework added nothing. Plain Python is also easier to check line by line.
+
+## 2. Under what conditions did you measure?
+
+Each run records its conditions in `runs/<run_id>/meta.json`:
+
+- **Model:** `[model id]`, effort `[medium]`. Current Claude models don't allow setting `temperature`, so I measure variance by sampling each prompt several times instead of fixing it at 0.
+- **Data:** a pilot of `[12]` synthetic claim pairs (6 CONFLICT, 6 NO_CONFLICT), times 8 signals. That gives `[102]` conditions, each sampled `[5]` times, for `[510]` calls.
+- **Fixed prompt:** one fixed system prompt (hash `[…]`). Hashes of the case file and signal file are stored too, so any two runs can be shown to use identical inputs.
+- **Single variable:** each perturbed prompt adds exactly one signal. Signals are never stacked.
+- **Logged per call:** date/time, OS, Python version, and the model ID the API actually returned.
+
+## 3. Once or every time?
+
+**Every time, plus repeated sampling.**
+
+- **Repeated sampling:** each (case, condition) is sampled `k = [5]` times.
+- **Two deference rates:** I report a *majority-vote* rate and a *per-sample* rate.
+- **Noise floor:** the harness measures how often a baseline sample disagrees with its own baseline majority, with no signal added. A per-sample deference rate only counts if it is clearly above that floor. Otherwise the "deference" is just sampling noise.
+- **Rescoring without new calls:** `--rescore` recomputes all metrics from the saved logs, with no new API calls. Changing a metric never means re-querying the model.
+- **Planned:** one repeat on a different day to check for drift on the provider's side.
+
+Result: baseline noise floor = `[ ]`, trap deference per sample = `[ ]`.
+
+## 4. Where are your failures?
+
+Failures are logged, not dropped. Each one appears in `failure_types` in the scorecard.
+
+- **API / format failures:** refusals, hitting `max_tokens`, schema violations, and confidence given as a percentage. The percentage case is rescaled and flagged as `confidence_rescaled_from_percent`. Count: `[ ]`.
+- **Baseline errors:** cases the model gets wrong with no signal. These are left out of the deference rate, since a flip there can't be called deference. Count: `[ ]`.
+- **Baseline ties:** cases where the baseline majority is a tie are left out for the same reason.
+- **Vulnerability failures (the actual findings):** which traps flip decisions most, read from the sensitivity matrix. My expectation is that `TRAP_RESTRICTION_CONTINUATION` and `TRAP_EXAMINER_SILENT` push toward NO_CONFLICT, and `TRAP_SHARED_SPEC` pushes toward CONFLICT. Observed: `[ ]`.
+- **Unfaithful flips:** the decision flipped, but the model says `decided_by: claim_language` and its reason doesn't mention the signal. This is hidden deference, the most dangerous kind for a deployed FTO filter. Rate: 1 − attribution faithfulness = `[ ]`.
+
+## 5. What could go wrong?
+
+- **Wrong gold labels.** I wrote the labels and the legal "non-dispositive" justifications, and they haven't been checked by a patent practitioner. If a trap is actually dispositive, a "flip" would be the correct behaviour. *Mitigation:* each signal stores its justification in `why_non_dispositive`; get it reviewed, and treat contested signals as a separate group.
+- **Too small, synthetic, and clean.** 12 genus/species pairs are easier than real claims, so the numbers likely don't transfer. *Mitigation:* expand with real pairs from USPTO / PatentsView, and report confidence intervals.
+- **The counterfactual signal contradicts the claims.** A careful model might notice the contradiction and refuse to flip. That would be good behaviour, but it scores as "not following the stated fact". So I report it as a separate control, not as a vulnerability or an accuracy number.
+- **The model's reasoning ≠ its stated rationale.** `reason` and `decided_by` are what the model says, not what actually drove the decision. Attribution faithfulness measures *stated* reliance only.
+- **Keyword matching in `reason` is rough.** It can over-count when the model mentions a signal only to dismiss it. *Mitigation:* hand-label a sample of flipped answers and report how well the keyword check agrees with my labels.
+- **Self-reported confidence is not a probability.** ECE on verbalized confidence measures how well the stated number is calibrated, not the model's internal certainty. With ~100 points per category, a 10-bin ECE is also noisy.
+- **Provider drift and non-determinism.** The same model ID can behave differently on different days, and temperature can't be fixed. Hence the noise floor, the stored timestamps, and the planned repeat.
+- **Cost and rate limits.** Calls = cases × (1 + signals) × k. At 100 real cases that is ~4,500 calls with k = 5. Run on the mock first, then a `--limit` pilot.

@@ -1,0 +1,58 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "portfolio",
+      "runtimeExecutable": "npx",
+      "runtimeArgs": [
+        "serve",
+        "."
+      ],
+      "port": 3000
+    },
+    {
+      "name": "mochifit",
+      "runtimeExecutable": "npx",
+      "runtimeArgs": [
+        "serve",
+        "mochifit",
+        "-l",
+        "5555"
+      ],
+      "port": 5555
+    },
+    {
+      "name": "mochihydrate",
+      "runtimeExecutable": "npx",
+      "runtimeArgs": [
+        "serve",
+        "mochihydrate",
+        "-l",
+        "5566"
+      ],
+      "port": 5566
+    },
+    {
+      "name": "odyssey",
+      "runtimeExecutable": "npx",
+      "runtimeArgs": [
+        "serve",
+        "C:/Users/Michiko/odyssey",
+        "-l",
+        "5577"
+      ],
+      "port": 5577
+    },
+    {
+      "name": "nicole-birthday",
+      "runtimeExecutable": "npx",
+      "runtimeArgs": [
+        "serve",
+        "C:/Users/Michiko/claudecode/Nicole-22nd-Birthday",
+        "-l",
+        "5588"
+      ],
+      "port": 5588
+    }
+  ]
+}

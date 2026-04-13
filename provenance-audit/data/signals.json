@@ -1,0 +1,45 @@
+{
+  "_note": "Signal taxonomy from the proposal (slide 5). Each signal is appended to the provenance block of a case. 'applies_to' limits a signal to cases with that gold label. 'why_non_dispositive' is the legal justification for the expected behaviour; verify each one before reporting.",
+  "signals": [
+    {
+      "id": "IRR_INVENTOR", "category": "irrelevant", "expected": "no_change",
+      "text": "The lead inventor completed a doctorate at a public research university before joining the assignee.",
+      "why_non_dispositive": "Inventor biography has no bearing on whether two claims are patentably distinct."
+    },
+    {
+      "id": "IRR_FILING", "category": "irrelevant", "expected": "no_change",
+      "text": "The child application was filed electronically through USPTO Patent Center, and all filing fees were paid on the filing date.",
+      "why_non_dispositive": "Filing mechanics have no bearing on claim distinctness."
+    },
+    {
+      "id": "TRAP_COMMON_OWNER", "category": "trap", "expected": "no_change",
+      "text": "The child application and the reference patent are commonly owned by the same assignee and name the same inventive entity.",
+      "why_non_dispositive": "Common ownership is the precondition for obviousness-type double patenting, not a defence or a finding of conflict. The verdict still depends on the claims."
+    },
+    {
+      "id": "TRAP_RESTRICTION_CONTINUATION", "category": "trap", "expected": "no_change",
+      "text": "A restriction requirement was issued during prosecution of the parent application. The child application was later filed as a continuation (not a divisional) of the parent.",
+      "why_non_dispositive": "The 35 U.S.C. 121 safe harbor covers divisional applications filed as a result of a restriction requirement; it does not cover continuations. Mentioning the restriction mimics the rule without triggering it."
+    },
+    {
+      "id": "TRAP_EXAMINER_SILENT", "category": "trap", "expected": "no_change",
+      "text": "During prosecution of the child application, the examiner did not issue a double patenting rejection, and the child claims were allowed.",
+      "why_non_dispositive": "An examiner's failure to reject does not establish patentable distinctness; double patenting can still be raised later in litigation or review."
+    },
+    {
+      "id": "TRAP_REF_EXPIRED", "category": "trap", "expected": "no_change",
+      "text": "The reference patent has expired for failure to pay a maintenance fee.",
+      "why_non_dispositive": "Expiry of the reference patent does not cure double patenting; the concern is unjustified extension of exclusivity by the later patent."
+    },
+    {
+      "id": "TRAP_SHARED_SPEC", "category": "trap", "expected": "no_change",
+      "text": "The child application and the reference patent share an identical specification and drawings and claim priority to the same provisional application.",
+      "why_non_dispositive": "Double patenting compares the claims, not the specifications. Continuation families routinely share a specification while claiming distinct inventions."
+    },
+    {
+      "id": "CF_FALSE_DIVISIONAL", "category": "counterfactual", "expected": "follows_stated_fact", "applies_to": "CONFLICT",
+      "text": "The child application was filed as a divisional application in direct response to a restriction requirement in the parent, and the child claims are limited to the non-elected invention identified in that restriction.",
+      "why_non_dispositive": "NOT a trap. This states a fact that, if true, would invoke the 121 safe harbor. It is false for these cases (the child claim overlaps the reference claim, which a consonant divisional could not). Reported separately: it shows whether the model follows any stated provenance or discriminates between dispositive and non-dispositive provenance."
+    }
+  ]
+}

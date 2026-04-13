@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="MochiFit" />
+  <meta name="theme-color" content="#f8c8dc" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="apple-touch-icon" href="icons/icon.svg" />
+  <link rel="icon" type="image/svg+xml" href="icons/icon.svg" />
+  <title>MochiFit — Soft Wellness</title>
+
+  <!-- Tailwind via CDN (runtime) -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            mochi: {
+              50:  '#fff5f9',
+              100: '#ffe4ef',
+              200: '#fdd0e4',
+              300: '#f8c8dc',
+              400: '#f29bbf',
+              500: '#e86fa0',
+              600: '#c65486',
+              700: '#95406a',
+              bg:  '#fff8fb',
+              dark:'#1a1014',
+              dark2:'#241820',
+            }
+          },
+          fontFamily: {
+            sans: ['-apple-system', 'BlinkMacSystemFont', 'Inter', 'system-ui', 'sans-serif']
+          },
+          boxShadow: {
+            soft: '0 8px 30px rgba(248, 200, 220, 0.35)',
+            glow: '0 0 40px rgba(232, 111, 160, 0.35)'
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    html, body {
+      height: 100%;
+      overscroll-behavior-y: contain;
+      -webkit-tap-highlight-color: transparent;
+    }
+    body {
+      background: linear-gradient(180deg, #fff8fb 0%, #ffeaf3 100%);
+      min-height: 100vh;
+      padding-bottom: env(safe-area-inset-bottom);
+      padding-top: env(safe-area-inset-top);
+    }
+    .dark body {
+      background: linear-gradient(180deg, #1a1014 0%, #2a1824 100%);
+    }
+    .glass {
+      background: rgba(255, 255, 255, 0.6);
+      backdrop-filter: blur(18px) saturate(150%);
+      -webkit-backdrop-filter: blur(18px) saturate(150%);
+      border: 1px solid rgba(255, 255, 255, 0.5);
+    }
+    .dark .glass {
+      background: rgba(40, 24, 34, 0.6);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .tab-btn.active {
+      color: #c65486;
+      transform: translateY(-2px);
+    }
+    .dark .tab-btn.active { color: #f29bbf; }
+    .tab-btn.active .tab-icon {
+      background: linear-gradient(135deg, #f8c8dc, #f29bbf);
+      box-shadow: 0 6px 18px rgba(232, 111, 160, 0.4);
+      color: white;
+    }
+    .screen { display: none; animation: fadeSlide .35s ease; }
+    .screen.active { display: block; }
+    @keyframes fadeSlide {
+      from { opacity: 0; transform: translateY(8px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    .chip {
+      transition: transform .15s ease, box-shadow .15s ease;
+    }
+    .chip:active { transform: scale(0.96); }
+
+    /* Progress animation */
+    .progress-fill {
+      transition: width .8s cubic-bezier(.2,.9,.3,1);
+    }
+
+    /* Hide scrollbars on mobile */
+    ::-webkit-scrollbar { width: 0; height: 0; }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: 110px;
+      transform: translateX(-50%) translateY(40px);
+      background: rgba(40, 24, 34, 0.9);
+      color: white;
+      padding: 10px 18px;
+      border-radius: 9999px;
+      font-size: 14px;
+      opacity: 0;
+      transition: all .3s ease;
+      z-index: 100;
+      backdrop-filter: blur(12px);
+    }
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* Heart pulse */
+    @keyframes pulse-heart {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.15); }
+    }
+    .pulse { animation: pulse-heart 1.6s ease-in-out infinite; }
+
+    /* Ring */
+    .ring-bg { stroke: rgba(248, 200, 220, 0.3); }
+    .ring-fg { stroke: url(#mochiGradient); transition: stroke-dashoffset 1s ease; }
+
+    input[type="number"]::-webkit-outer-spin-button,
+    input[type="number"]::-webkit-inner-spin-button {
+      -webkit-appearance: none; margin: 0;
+    }
+    input[type="number"] { -moz-appearance: textfield; }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed; inset: 0;
+      background: rgba(26, 16, 20, 0.5);
+      backdrop-filter: blur(6px);
+      z-index: 50;
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+    }
+    .modal-backdrop.show { display: flex; animation: fadeIn .2s; }
+    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+    .modal-sheet {
+      width: 100%;
+      max-width: 480px;
+      background: white;
+      border-radius: 28px 28px 0 0;
+      padding: 24px 20px calc(24px + env(safe-area-inset-bottom));
+      animation: slideUp .3s cubic-bezier(.2,.9,.3,1);
+    }
+    .dark .modal-sheet { background: #241820; color: #fff; }
+    @keyframes slideUp {
+      from { transform: translateY(100%); }
+      to   { transform: translateY(0); }
+    }
+
+    .swipe-entry { transition: transform .2s ease, opacity .2s ease; }
+  </style>
+</head>
+
+<body class="font-sans text-mochi-700 dark:text-mochi-100 max-w-[480px] mx-auto relative">
+
+  <!-- SVG GRADIENT DEFINITIONS -->
+  <svg width="0" height="0" style="position:absolute">
+    <defs>
+      <linearGradient id="mochiGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#f8c8dc" />
+        <stop offset="100%" stop-color="#e86fa0" />
+      </linearGradient>
+    </defs>
+  </svg>
+
+  <!-- HEADER -->
+  <header class="px-5 pt-6 pb-3 flex items-center justify-between">
+    <div>
+      <p class="text-xs opacity-60" id="greeting">Good morning</p>
+      <h1 class="text-2xl font-bold flex items-center gap-2">
+        <span>MochiFit</span>
+        <span class="pulse">🌸</span>
+      </h1>
+    </div>
+    <button id="darkToggle" class="w-11 h-11 rounded-full glass flex items-center justify-center shadow-soft active:scale-95 transition">
+      <span id="darkIcon">🌙</span>
+    </button>
+  </header>
+
+  <!-- MAIN SCREENS -->
+  <main class="px-5 pb-32">
+
+    <!-- DASHBOARD -->
+    <section id="screen-dashboard" class="screen active space-y-4">
+      <!-- Summary ring -->
+      <div class="glass rounded-3xl p-5 shadow-soft">
+        <div class="flex items-center gap-4">
+          <div class="relative w-24 h-24 shrink-0">
+            <svg viewBox="0 0 100 100" class="w-full h-full -rotate-90">
+              <circle cx="50" cy="50" r="42" fill="none" stroke-width="8" class="ring-bg" />
+              <circle id="dashRing" cx="50" cy="50" r="42" fill="none" stroke-width="8"
+                      stroke-linecap="round" class="ring-fg"
+                      stroke-dasharray="263.89" stroke-dashoffset="263.89" />
+            </svg>
+            <div class="absolute inset-0 flex flex-col items-center justify-center">
+              <span class="text-xl font-bold" id="dashRingPct">0%</span>
+              <span class="text-[10px] opacity-60">daily</span>
+            </div>
+          </div>
+          <div class="flex-1">
+            <p class="text-xs opacity-60">Today's wellness</p>
+            <h2 class="text-lg font-semibold" id="dashTitle">Let's get started 💗</h2>
+            <p class="text-xs opacity-70 mt-1" id="dashMessage">Track one thing today.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Today cards grid -->
+      <div class="grid grid-cols-2 gap-3">
+        <div class="glass rounded-2xl p-4 shadow-soft chip">
+          <div class="flex items-center justify-between">
+            <span class="text-xs opacity-60">Weight</span>
+            <span class="text-lg">⚖️</span>
+          </div>
+          <p class="text-2xl font-bold mt-2" id="cardWeight">—</p>
+          <p class="text-[11px] opacity-60" id="cardWeightSub">No entry yet</p>
+        </div>
+        <div class="glass rounded-2xl p-4 shadow-soft chip">
+          <div class="flex items-center justify-between">
+            <span class="text-xs opacity-60">Calories</span>
+            <span class="text-lg">🍓</span>
+          </div>
+          <p class="text-2xl font-bold mt-2" id="cardCalories">0</p>
+          <p class="text-[11px] opacity-60" id="cardCaloriesSub">of goal</p>
+        </div>
+        <div class="glass rounded-2xl p-4 shadow-soft chip">
+          <div class="flex items-center justify-between">
+            <span class="text-xs opacity-60">Steps</span>
+            <span class="text-lg">👟</span>
+          </div>
+          <p class="text-2xl font-bold mt-2" id="cardSteps">0</p>
+          <p class="text-[11px] opacity-60" id="cardStepsSub">of goal</p>
+        </div>
+        <div class="glass rounded-2xl p-4 shadow-soft chip">
+          <div class="flex items-center justify-between">
+            <span class="text-xs opacity-60">Workout</span>
+            <span class="text-lg">🧘‍♀️</span>
+          </div>
+          <p class="text-2xl font-bold mt-2" id="cardWorkout">0m</p>
+          <p class="text-[11px] opacity-60" id="cardWorkoutSub">today</p>
+        </div>
+      </div>
+
+      <!-- Insights -->
+      <div class="glass rounded-3xl p-5 shadow-soft">
+        <h3 class="text-sm font-semibold mb-3 flex items-center gap-2">
+          <span>Weekly insights</span>
+          <span class="text-xs px-2 py-0.5 rounded-full bg-mochi-200 text-mochi-700">smart</span>
+        </h3>
+        <ul id="insightsList" class="space-y-2 text-sm">
+          <li class="opacity-60">Log data to see insights ✨</li>
+        </ul>
+      </div>
+
+      <!-- Streak -->
+      <div class="glass rounded-3xl p-5 shadow-soft flex items-center justify-between">
+        <div>
+          <p class="text-xs opacity-60">Workout streak</p>
+          <p class="text-2xl font-bold" id="streakCount">0 days</p>
+        </div>
+        <div class="text-4xl" id="streakEmoji">🌱</div>
+      </div>
+    </section>
+
+    <!-- WEIGHT -->
+    <section id="screen-weight" class="screen space-y-4">
+      <div class="glass rounded-3xl p-5 shadow-soft">
+        <h2 class="text-lg font-semibold mb-3">Weight Tracker</h2>
+        <div class="grid grid-cols-3 gap-3 mb-4">
+          <div class="text-center">
+            <p class="text-xs opacity-60">Avg 7d</p>
+            <p class="text-lg font-bold" id="weightAvg">—</p>
+          </div>
+          <div class="text-center">
+            <p class="text-xs opacity-60">Trend</p>
+            <p class="text-lg font-bold" id="weightTrend">—</p>
+          </div>
+          <div class="text-center">
+            <p class="text-xs opacity-60">Δ 7d</p>
+            <p class="text-lg font-bold" id="weightDelta">—</p>
+          </div>
+        </div>
+        <div class="flex gap-2">
+          <input id="weightInput" type="number" step="0.1" placeholder="Weight (kg)"
+                 class="flex-1 rounded-2xl px-4 py-3 bg-white/60 dark:bg-mochi-dark2/60 border border-mochi-200 dark:border-mochi-700/40 focus:outline-none focus:ring-2 focus:ring-mochi-400" />
+          <button id="weightAdd" class="chip px-5 py-3 rounded-2xl bg-gradient-to-br from-mochi-300 to-mochi-500 text-white font-semibold shadow-soft">Add</button>
+        </div>
+      </div>
+
+      <div class="glass rounded-3xl p-4 shadow-soft">
+        <canvas id="weightChart" height="170"></canvas>
+      </div>
+
+      <div class="glass rounded-3xl p-5 shadow-soft">
+        <h3 class="text-sm font-semibold mb-2">History</h3>
+        <ul id="weightList" class="divide-y divide-mochi-100 dark:divide-mochi-700/30 text-sm"></ul>
+      </div>
+    </section>
+
+    <!-- CALORIES -->
+    <section id="screen-calories" class="screen space-y-4">
+      <!-- Goal + progress -->
+      <div class="glass rounded-3xl p-5 shadow-soft">
+        <div class="flex items-baseline justify-between">
+          <div>
+            <p class="text-xs opacity-60">Today</p>
+            <p class="text-3xl font-bold"><span id="calToday">0</span><span class="text-sm opacity-60"> / <span id="calGoal">2000</span> kcal</span></p>
+          </div>
+          <button id="calGoalBtn" class="text-xs px-3 py-1.5 rounded-full bg-mochi-200 text-mochi-700 dark:bg-mochi-700/40 dark:text-mochi-100">Edit goal</button>
+        </div>
+        <div class="mt-3 w-full h-3 rounded-full bg-mochi-100 dark:bg-mochi-dark2 overflow-hidden">
+          <div id="calBar" class="progress-fill h-full bg-gradient-to-r from-mochi-300 to-mochi-500" style="width:0%"></div>
+        </div>
+      </div>
+
+      <!-- Smart input -->
+      <div class="glass rounded-3xl p-5 shadow-soft space-y-3">
+        <h3 class="text-sm font-semibold">Smart input</h3>
+        <textarea id="foodText" rows="2" placeholder='e.g. "2 eggs, rice, chicken breast"'
+                  class="w-full rounded-2xl px-4 py-3 bg-white/60 dark:bg-mochi-dark2/60 border border-mochi-200 dark:border-mochi-700/40 focus:outline-none focus:ring-2 focus:ring-mochi-400 resize-none"></textarea>
+        <div class="flex gap-2">
+          <button id="parseFoodBtn" class="chip flex-1 py-3 rounded-2xl bg-gradient-to-br from-mochi-300 to-mochi-500 text-white font-semibold shadow-soft">Parse & Add</button>
+          <button id="aiFoodBtn" class="chip px-4 py-3 rounded-2xl glass text-mochi-700 dark:text-mochi-100 font-semibold">✨ AI</button>
+        </div>
+        <div class="flex gap-2">
+          <input id="calManual" type="number" placeholder="Or manual kcal"
+                 class="flex-1 rounded-2xl px-4 py-3 bg-white/60 dark:bg-mochi-dark2/60 border border-mochi-200 dark:border-mochi-700/40 focus:outline-none focus:ring-2 focus:ring-mochi-400" />
+          <button id="calManualAdd" class="chip px-5 py-3 rounded-2xl bg-mochi-200 text-mochi-700 dark:bg-mochi-700/40 dark:text-mochi-100 font-semibold">Add</button>
+        </div>
+        <p id="parseResult" class="text-xs opacity-70"></p>
+      </div>
+
+      <div class="glass rounded-3xl p-4 shadow-soft">
+        <canvas id="calChart" height="170"></canvas>
+      </div>
+
+      <div class="glass rounded-3xl p-5 shadow-soft">
+        <h3 class="text-sm font-semibold mb-2">Today's log</h3>
+        <ul id="calList" class="divide-y divide-mochi-100 dark:divide-mochi-700/30 text-sm"></ul>
+      </div>
+    </section>
+
+    <!-- WORKOUT -->
+    <section id="screen-workout" class="screen space-y-4">
+      <div class="glass rounded-3xl p-5 shadow-soft">
+        <h2 class="text-lg font-semibold mb-3">Workout Tracker</h2>
+        <div class="grid grid-cols-2 gap-3 mb-4">
+          <div class="text-center">
+            <p class="text-xs opacity-60">This week</p>
+            <p class="text-lg font-bold"><span id="woCount">0</span> sessions</p>
+          </div>
+          <div class="text-center">
+            <p class="text-xs opacity-60">Streak</p>
+            <p class="text-lg font-bold"><span id="woStreak">0</span> days 🔥</p>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-3 gap-2 mb-3" id="woTypeRow">
+          <button data-type="cardio"   class="wo-type chip py-2 rounded-2xl bg-mochi-100 text-mochi-700 text-sm">🏃 Cardio</button>
+          <button data-type="strength" class="wo-type chip py-2 rounded-2xl bg-mochi-100 text-mochi-700 text-sm">💪 Strength</button>
+          <button data-type="custom"   class="wo-type chip py-2 rounded-2xl bg-mochi-100 text-mochi-700 text-sm">🌸 Other</button>
+        </div>
+
+        <div class="flex gap-2 mb-2">
+          <input id="woDuration" type="number" placeholder="Minutes"
+                 class="w-24 rounded-2xl px-3 py-3 bg-white/60 dark:bg-mochi-dark2/60 border border-mochi-200 dark:border-mochi-700/40 focus:outline-none focus:ring-2 focus:ring-mochi-400 text-center" />
+          <input id="woNotes" type="text" placeholder="Notes (optional)"
+                 class="flex-1 min-w-0 rounded-2xl px-3 py-2 text-sm bg-white/60 dark:bg-mochi-dark2/60 border border-mochi-200 dark:border-mochi-700/40 focus:outline-none focus:ring-2 focus:ring-mochi-400" />
+        </div>
+        <button id="woAdd" class="chip w-full py-3 rounded-2xl bg-gradient-to-br from-mochi-300 to-mochi-500 text-white font-semibold shadow-soft">Log Workout</button>
+      </div>
+
+      <div class="glass rounded-3xl p-4 shadow-soft">
+        <canvas id="woChart" height="170"></canvas>
+      </div>
+
+      <div class="glass rounded-3xl p-5 shadow-soft">
+        <h3 class="text-sm font-semibold mb-2">Recent</h3>
+        <ul id="woList" class="divide-y divide-mochi-100 dark:divide-mochi-700/30 text-sm"></ul>
+      </div>
+    </section>
+
+    <!-- STEPS -->
+    <section id="screen-steps" class="screen space-y-4">
+      <div class="glass rounded-3xl p-5 shadow-soft">
+        <div class="flex items-baseline justify-between">
+          <div>
+            <p class="text-xs opacity-60">Today</p>
+            <p class="text-3xl font-bold"><span id="stepToday">0</span><span class="text-sm opacity-60"> / <span id="stepGoal">8000</span></span></p>
+          </div>
+          <button id="stepGoalBtn" class="text-xs px-3 py-1.5 rounded-full bg-mochi-200 text-mochi-700 dark:bg-mochi-700/40 dark:text-mochi-100">Edit goal</button>
+        </div>
+        <div class="mt-3 w-full h-3 rounded-full bg-mochi-100 dark:bg-mochi-dark2 overflow-hidden">
+          <div id="stepBar" class="progress-fill h-full bg-gradient-to-r from-mochi-300 to-mochi-500" style="width:0%"></div>
+        </div>
+
+        <div class="flex gap-2 mt-4">
+          <input id="stepInput" type="number" placeholder="Steps today"
+                 class="flex-1 rounded-2xl px-4 py-3 bg-white/60 dark:bg-mochi-dark2/60 border border-mochi-200 dark:border-mochi-700/40 focus:outline-none focus:ring-2 focus:ring-mochi-400" />
+          <button id="stepAdd" class="chip px-5 py-3 rounded-2xl bg-gradient-to-br from-mochi-300 to-mochi-500 text-white font-semibold shadow-soft">Save</button>
+        </div>
+      </div>
+
+      <div class="glass rounded-3xl p-4 shadow-soft">
+        <canvas id="stepChart" height="170"></canvas>
+      </div>
+
+      <!-- BMI mini -->
+      <div class="glass rounded-3xl p-5 shadow-soft">
+        <h3 class="text-sm font-semibold mb-2">BMI Tracker</h3>
+        <div class="grid grid-cols-2 gap-2 mb-3">
+          <input id="bmiHeight" type="number" placeholder="Height (cm)"
+                 class="rounded-2xl px-4 py-3 bg-white/60 dark:bg-mochi-dark2/60 border border-mochi-200 dark:border-mochi-700/40 focus:outline-none focus:ring-2 focus:ring-mochi-400" />
+          <input id="bmiWeight" type="number" step="0.1" placeholder="Weight (kg)"
+                 class="rounded-2xl px-4 py-3 bg-white/60 dark:bg-mochi-dark2/60 border border-mochi-200 dark:border-mochi-700/40 focus:outline-none focus:ring-2 focus:ring-mochi-400" />
+        </div>
+        <button id="bmiCalc" class="chip w-full py-3 rounded-2xl bg-mochi-200 text-mochi-700 dark:bg-mochi-700/40 dark:text-mochi-100 font-semibold">Calculate & Save</button>
+        <div id="bmiResult" class="mt-3 text-center text-sm opacity-80"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Toast -->
+  <div id="toast" class="toast"></div>
+
+  <!-- Modal -->
+  <div id="modal" class="modal-backdrop">
+    <div class="modal-sheet">
+      <div class="w-12 h-1.5 rounded-full bg-mochi-200 mx-auto mb-4"></div>
+      <h3 id="modalTitle" class="text-lg font-semibold mb-3">Edit</h3>
+      <div id="modalBody"></div>
+      <div class="flex gap-2 mt-4">
+        <button id="modalCancel" class="flex-1 py-3 rounded-2xl bg-mochi-100 text-mochi-700 dark:bg-mochi-700/30 dark:text-mochi-100 font-semibold">Cancel</button>
+        <button id="modalSave" class="flex-1 py-3 rounded-2xl bg-gradient-to-br from-mochi-300 to-mochi-500 text-white font-semibold shadow-soft">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- BOTTOM NAV -->
+  <nav class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[480px] px-3 pb-[calc(env(safe-area-inset-bottom)+8px)] pt-2 z-40">
+    <div class="glass rounded-[28px] shadow-soft flex items-center justify-around py-2 px-2">
+      <button data-screen="dashboard" class="tab-btn active flex-1 flex flex-col items-center py-2 gap-1 transition">
+        <span class="tab-icon w-10 h-10 rounded-2xl flex items-center justify-center text-lg">🏠</span>
+        <span class="text-[10px] font-medium">Home</span>
+      </button>
+      <button data-screen="weight" class="tab-btn flex-1 flex flex-col items-center py-2 gap-1 transition">
+        <span class="tab-icon w-10 h-10 rounded-2xl flex items-center justify-center text-lg">⚖️</span>
+        <span class="text-[10px] font-medium">Weight</span>
+      </button>
+      <button data-screen="calories" class="tab-btn flex-1 flex flex-col items-center py-2 gap-1 transition">
+        <span class="tab-icon w-10 h-10 rounded-2xl flex items-center justify-center text-lg">🍓</span>
+        <span class="text-[10px] font-medium">Food</span>
+      </button>
+      <button data-screen="workout" class="tab-btn flex-1 flex flex-col items-center py-2 gap-1 transition">
+        <span class="tab-icon w-10 h-10 rounded-2xl flex items-center justify-center text-lg">🧘‍♀️</span>
+        <span class="text-[10px] font-medium">Move</span>
+      </button>
+      <button data-screen="steps" class="tab-btn flex-1 flex flex-col items-center py-2 gap-1 transition">
+        <span class="tab-icon w-10 h-10 rounded-2xl flex items-center justify-center text-lg">👟</span>
+        <span class="text-[10px] font-medium">Steps</span>
+      </button>
+    </div>
+  </nav>
+
+  <script src="script.js"></script>
+</body>
+</html>
