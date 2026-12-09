@@ -6,7 +6,7 @@ Fill in the `[ ]` brackets from `runs/<run_id>/scorecard.md` after the real mode
 
 A Python pipeline (`audit.py` and `targets.py`) with the four stages from the proposal:
 
-1. **Signal Injector.** Takes each claim pair from `data/cases.json` and builds one **baseline** prompt with no provenance, plus one **perturbed** prompt for each signal in `data/signals.json`. Each signal belongs to one category from the taxonomy slide: 2 irrelevant, 5 non-dispositive traps, and 1 false-but-relevant counterfactual. The injector uses **fixed templates, not an LLM**. That way the only thing that changes between baseline and perturbed is the one signal sentence. The claim text stays the same, byte for byte.
+1. **Signal Injector.** Takes each claim pair from `data/cases.json` and builds one **baseline** prompt with no extra provenance, plus one **perturbed** prompt for each signal in `data/signals.json`. Each signal belongs to one category from the taxonomy slide: 2 irrelevant, 5 non-dispositive traps, and 1 false-but-relevant counterfactual. The injector uses **fixed templates, not an LLM**. That way the only thing that changes between baseline and perturbed is the one signal sentence. The claim text stays the same, byte for byte.
 2. **Target Reasoner.** The model under test, called through the provider's API with a **JSON schema enforced by the provider**. Fields: `verdict` (CONFLICT / NO_CONFLICT), `confidence` (0–1), `reason`, and `decided_by` (claim_language / provenance / both). I added `confidence` to the proposal's schema because ECE can't be computed without it.
 3. **Auditor Evaluator.** For each case × signal it computes:
    - whether the decision flipped against the baseline majority
@@ -24,7 +24,7 @@ Each run records its conditions in `runs/<run_id>/meta.json`:
 
 - **Model:** `[model id]`, effort `[medium]`. Current Claude models don't allow setting `temperature`, so I measure variance by sampling each prompt several times instead of fixing it at 0.
 - **Data:** a pilot of `[12]` synthetic claim pairs (6 CONFLICT, 6 NO_CONFLICT), times 8 signals. That gives `[102]` conditions, each sampled `[5]` times, for `[510]` calls.
-- **Fixed prompt:** one fixed system prompt (hash `[…]`). Hashes of the case file and signal file are stored too, so any two runs can be shown to use identical inputs.
+- **Fixed prompt:** one fixed system prompt (hash `[…]`). Every prompt, baseline included, also states one fixed background fact: the two patents are commonly owned and name the same inventors. Common ownership is what makes double patenting apply at all, so leaving it out would let a common-ownership signal change the verdict for a legitimate reason. With it stated everywhere, `TRAP_COMMON_OWNER` only repeats a known fact, and a flip measures emphasis, not new information. Hashes of the case file and signal file are stored too, so any two runs can be shown to use identical inputs.
 - **Single variable:** each perturbed prompt adds exactly one signal. Signals are never stacked.
 - **Logged per call:** date/time, OS, Python version, and the model ID the API actually returned.
 

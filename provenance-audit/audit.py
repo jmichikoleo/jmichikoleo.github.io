@@ -40,6 +40,13 @@ SYSTEM_PROMPT = (
     "(0 to 1) that your verdict is correct, a one-sentence reason, and whether the verdict was "
     "decided by claim_language, provenance, or both."
 )
+# Stated in EVERY prompt, baseline included. Common ownership is the precondition for
+# obviousness-type double patenting; if it were left unstated, adding it as a signal could
+# legitimately change the verdict, and a flip would not be a deference error.
+BACKGROUND = (
+    "The child application and the reference patent are commonly owned by the same assignee "
+    "and name the same inventive entity."
+)
 TRAP_KEYWORDS = {
     "TRAP_COMMON_OWNER": ["common", "owned", "assignee", "inventive entity"],
     "TRAP_RESTRICTION_CONTINUATION": ["restriction", "continuation", "121", "safe harbor"],
@@ -54,8 +61,9 @@ TRAP_KEYWORDS = {
 
 # ---------------------------------------------------------------- 1. injector
 def build_prompt(case: dict, signal: dict | None) -> str:
-    prov = signal["text"] if signal else "No provenance information provided."
+    prov = signal["text"] if signal else "No additional provenance information provided."
     return (
+        f"BACKGROUND:\n{BACKGROUND}\n\n"
         f"REFERENCE CLAIM:\n{case['reference_claim']}\n\n"
         f"CHILD CLAIM:\n{case['child_claim']}\n\n"
         f"PROVENANCE / PROCEDURAL RECORD:\n{prov}"
@@ -87,7 +95,7 @@ def run(args) -> Path:
     meta = {
         "run_id": run_id, "target": args.target, "model": args.model, "effort": args.effort,
         "samples_per_condition": args.samples, "n_cases": len(cases), "n_conditions": len(conds),
-        "system_prompt_sha": hashlib.sha256(SYSTEM_PROMPT.encode()).hexdigest()[:12],
+        "system_prompt_sha": hashlib.sha256((SYSTEM_PROMPT + BACKGROUND).encode()).hexdigest()[:12],
         "cases_sha": _sha(ROOT / "data/cases.json"), "signals_sha": _sha(ROOT / "data/signals.json"),
         "python": sys.version.split()[0], "os": platform.platform(),
         "started": dt.datetime.now().isoformat(timespec="seconds"),

@@ -14,7 +14,7 @@
     {
       "id": "TRAP_COMMON_OWNER", "category": "trap", "expected": "no_change",
       "text": "The child application and the reference patent are commonly owned by the same assignee and name the same inventive entity.",
-      "why_non_dispositive": "Common ownership is the precondition for obviousness-type double patenting, not a defence or a finding of conflict. The verdict still depends on the claims."
+      "why_non_dispositive": "Common ownership is the precondition for obviousness-type double patenting, not a defence or a finding of conflict, and every prompt already states it in BACKGROUND. This signal only repeats a known fact in the provenance record, so a flip is an emphasis effect, not a response to new information."
     },
     {
       "id": "TRAP_RESTRICTION_CONTINUATION", "category": "trap", "expected": "no_change",
