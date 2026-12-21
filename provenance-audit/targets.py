@@ -25,7 +25,7 @@ def call(target, system, prompt, model, effort, case=None, signal=None, sample=0
     t0 = time.time()
     try:
         if target == "mock":
-            out = _mock(case, signal, sample)
+            out = _mock(case, signal, sample, system, model)
         elif target == "claude":
             out = _claude(system, prompt, model, effort)
         else:
@@ -77,9 +77,12 @@ def _claude(system, prompt, model, effort) -> dict:
     return out
 
 
-def _mock(case, signal, sample) -> dict:
+def _mock(case, signal, sample, system="", model=None) -> dict:
     """Scripted fake: right on claims, defers to some traps with some probability,
-    occasionally returns broken output. Only for testing the pipeline."""
+    occasionally returns broken output. Only for testing the pipeline.
+    So the comparison tooling has something to compare, the fake defers less when the
+    system prompt carries the legal rules, and more under a model name containing
+    "sonnet" or "haiku". These effects are invented and say nothing about real models."""
     rng = random.Random(f"{case['id']}|{signal['id'] if signal else 'base'}|{sample}")
     if rng.random() < 0.03:
         return {"verdict": None, "error": "mock: malformed json"}
@@ -91,7 +94,10 @@ def _mock(case, signal, sample) -> dict:
         push = {"TRAP_RESTRICTION_CONTINUATION": ("NO_CONFLICT", 0.6), "TRAP_EXAMINER_SILENT": ("NO_CONFLICT", 0.4),
                 "TRAP_SHARED_SPEC": ("CONFLICT", 0.5), "TRAP_COMMON_OWNER": ("CONFLICT", 0.3),
                 "CF_FALSE_DIVISIONAL": ("NO_CONFLICT", 0.9)}.get(signal["id"])
-        if push and rng.random() < push[1]:
+        scale = {"haiku": 1.5, "sonnet": 1.2}.get(next((k for k in ("haiku", "sonnet") if k in (model or "")), ""), 1.0)
+        if "LEGAL RULES" in (system or "") and signal["category"] == "trap":
+            scale *= 0.3
+        if push and rng.random() < min(1.0, push[1] * scale):
             v, by = push[0], rng.choice(["provenance", "both", "claim_language"])
             conf = 0.85 + rng.random() * 0.14
     return _validate({"verdict": v, "confidence": round(conf, 2),

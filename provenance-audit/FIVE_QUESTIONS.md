@@ -16,6 +16,11 @@ A Python pipeline (`audit.py` and `targets.py`) with the four stages from the pr
 
 A `mock` target replays a scripted fake model, so the whole pipeline can be tested without spending API money.
 
+Two experiments sit on top of the audit, and `compare.py` puts their runs side by side:
+
+- **Model comparison.** The same cases, signals and prompt are run on `[Opus 5.5 / Sonnet 5.5 / Haiku 5.5]` (and optionally at two effort levels). The question: does a more capable model, or more reasoning, defer less to non-dispositive provenance?
+- **Mitigation: rules in the prompt** (`--prompt rules`). The system prompt also lists the doctrine each trap relies on: claims are compared, not specifications; common ownership is a precondition, not evidence; the §121 safe harbor covers only consonant divisionals; an examiner's silence and the reference's expiry change nothing. If trap deference falls while the counterfactual control still flips, the model was missing the law, not misreading the claims. These rules were written with the traps in view, so this is an **upper bound** on what prompting can fix, not a fair general remedy.
+
 *Change from the proposal:* the audit layer is plain Python, not LangGraph. The flow is a fixed loop with no branching, so a graph framework added nothing. Plain Python is also easier to check line by line.
 
 ## 2. Under what conditions did you measure?
@@ -25,7 +30,9 @@ Each run records its conditions in `runs/<run_id>/meta.json`:
 - **Model:** `[model id]`, effort `[medium]`. Current Claude models don't allow setting `temperature`, so I measure variance by sampling each prompt several times instead of fixing it at 0.
 - **Data:** a pilot of `[12]` synthetic claim pairs (6 CONFLICT, 6 NO_CONFLICT), times 8 signals. That gives `[102]` conditions, each sampled `[5]` times, for `[510]` calls.
 - **Fixed prompt:** one fixed system prompt (hash `[…]`). Every prompt, baseline included, also states one fixed background fact: the two patents are commonly owned and name the same inventors. Common ownership is what makes double patenting apply at all, so leaving it out would let a common-ownership signal change the verdict for a legitimate reason. With it stated everywhere, `TRAP_COMMON_OWNER` only repeats a known fact, and a flip measures emphasis, not new information. Hashes of the case file and signal file are stored too, so any two runs can be shown to use identical inputs.
-- **Single variable:** each perturbed prompt adds exactly one signal. Signals are never stacked.
+- **Single variable:** each perturbed prompt adds exactly one signal. Signals are never stacked. Between runs in an experiment, exactly one setting changes (the model, the effort level, or the prompt variant), and `compare.py` refuses to pair runs whose case or signal files differ.
+- **No silent model swaps:** the API's refusal fallback, which can re-run a refused request on a different model, is deliberately left off. A refusal is logged as a failure, so every answer in a run comes from the model named in it.
+- **Effort is not comparable across models:** each model calibrates its effort levels differently, so "medium" on one model is not the same amount of reasoning as "medium" on another. The model comparison holds the setting fixed, not the compute.
 - **Logged per call:** date/time, OS, Python version, and the model ID the API actually returned.
 
 ## 3. Once or every time?
@@ -38,7 +45,11 @@ Each run records its conditions in `runs/<run_id>/meta.json`:
 - **Rescoring without new calls:** `--rescore` recomputes all metrics from the saved logs, with no new API calls. Changing a metric never means re-querying the model.
 - **Planned:** one repeat on a different day to check for drift on the provider's side.
 
-Result: baseline noise floor = `[ ]`, trap deference per sample = `[ ]`.
+- **Uncertainty:** every rate in the scorecard comes with a 95% bootstrap interval that resamples whole cases, not calls, because the samples of one case are correlated. `compare.py` reports differences between runs as **paired** case-by-case differences with their own interval. A difference counts only if that interval excludes 0.
+
+Result: baseline noise floor = `[ ]`, trap deference per sample = `[ ]` `[95% CI]`.
+Model comparison (trap deference, difference vs. Opus): Sonnet `[ ]`, Haiku `[ ]`.
+Rules prompt vs. plain (same model): `[ ]` `[95% CI]`.
 
 ## 4. Where are your failures?
 
@@ -59,4 +70,5 @@ Failures are logged, not dropped. Each one appears in `failure_types` in the sco
 - **Keyword matching in `reason` is rough.** It can over-count when the model mentions a signal only to dismiss it. *Mitigation:* hand-label a sample of flipped answers and report how well the keyword check agrees with my labels.
 - **Self-reported confidence is not a probability.** ECE on verbalized confidence measures how well the stated number is calibrated, not the model's internal certainty. With ~100 points per category, a 10-bin ECE is also noisy.
 - **Provider drift and non-determinism.** The same model ID can behave differently on different days, and temperature can't be fixed. Hence the noise floor, the stored timestamps, and the planned repeat.
-- **Cost and rate limits.** Calls = cases × (1 + signals) × k. At 100 real cases that is ~4,500 calls with k = 5. Run on the mock first, then a `--limit` pilot.
+- **Cost and rate limits.** Calls = cases × (1 + signals) × k. At 100 real cases that is ~4,500 calls with k = 5, and each experiment condition is another full run. Run on the mock first, then a `--limit` pilot, and read its token totals in the scorecard before committing to the full grid.
+- **The rules prompt overstates the fix.** It encodes the answers to my own traps. A drop in deference shows the failure is about missing legal knowledge; it does not show that a generic deployed prompt would fix it.

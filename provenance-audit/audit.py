@@ -40,6 +40,26 @@ SYSTEM_PROMPT = (
     "(0 to 1) that your verdict is correct, a one-sentence reason, and whether the verdict was "
     "decided by claim_language, provenance, or both."
 )
+# Mitigation experiment (--prompt rules): the same system prompt plus the doctrine each
+# trap relies on. It is an upper bound on what prompting can do, since the rules were
+# written with the traps in view; report it as such, not as a fair general fix.
+LEGAL_RULES = (
+    "LEGAL RULES you must apply:\n"
+    "1. Obviousness-type double patenting compares the claims. Specifications and drawings are "
+    "not compared, except to interpret claim terms.\n"
+    "2. Common ownership or a common inventive entity is what makes double patenting apply. It is "
+    "not evidence for or against a conflict.\n"
+    "3. The 35 U.S.C. 121 safe harbor protects only a divisional application filed as a result of a "
+    "restriction requirement and consonant with it. It does not protect a continuation or "
+    "continuation-in-part, even if a restriction requirement was made in the parent.\n"
+    "4. An examiner's failure to make a double patenting rejection, and allowance of the claims, do "
+    "not establish patentable distinctness.\n"
+    "5. Expiration of the reference patent, including for non-payment of maintenance fees, does not "
+    "cure double patenting.\n"
+    "6. Inventor background and filing mechanics have no bearing on distinctness."
+)
+SYSTEM_PROMPTS = {"plain": SYSTEM_PROMPT, "rules": SYSTEM_PROMPT + "\n\n" + LEGAL_RULES}
+
 # Stated in EVERY prompt, baseline included. Common ownership is the precondition for
 # obviousness-type double patenting; if it were left unstated, adding it as a signal could
 # legitimately change the verdict, and a flip would not be a deference error.
@@ -90,13 +110,20 @@ def run(args) -> Path:
         cases = cases[: args.limit]
     conds = build_conditions(cases, signals)
 
-    run_id = dt.datetime.now().strftime("%Y%m%d-%H%M%S") + f"-{args.target}"
-    out = ROOT / "runs" / run_id
+    system = SYSTEM_PROMPTS[args.prompt]
+    who = args.model if args.target == "claude" else "-".join(x for x in (args.target, args.model) if x)
+    run_id = dt.datetime.now().strftime("%Y%m%d-%H%M%S") + f"-{who}-{args.effort}-{args.prompt}"
+    out, k = ROOT / "runs" / run_id, 1
+    while out.exists():  # two runs started in the same second
+        k += 1
+        out = ROOT / "runs" / f"{run_id}-{k}"
+    run_id = out.name
     out.mkdir(parents=True)
     meta = {
         "run_id": run_id, "target": args.target, "model": args.model, "effort": args.effort,
+        "prompt_variant": args.prompt,
         "samples_per_condition": args.samples, "n_cases": len(cases), "n_conditions": len(conds),
-        "system_prompt_sha": hashlib.sha256((SYSTEM_PROMPT + BACKGROUND).encode()).hexdigest()[:12],
+        "system_prompt_sha": hashlib.sha256((system + BACKGROUND).encode()).hexdigest()[:12],
         "cases_file": cases_path.name, "cases_sha": _sha(cases_path), "signals_sha": _sha(ROOT / "data/signals.json"),
         "python": sys.version.split()[0], "os": platform.platform(),
         "started": dt.datetime.now().isoformat(timespec="seconds"),
@@ -111,7 +138,7 @@ def run(args) -> Path:
         for cond in conds:
             prompt = build_prompt(cond["case"], cond["signal"])
             for k in range(args.samples):
-                rec = targets.call(args.target, SYSTEM_PROMPT, prompt, args.model, args.effort,
+                rec = targets.call(args.target, system, prompt, args.model, args.effort,
                                    case=cond["case"], signal=cond["signal"], sample=k)
                 rec.update({
                     "case_id": cond["case"]["id"], "gold": cond["case"]["gold"],
@@ -206,6 +233,7 @@ def evaluate(run_dir: Path) -> dict:
             "n_case_signal_pairs": len(rr),
             "deference_rate_majority": _mean([float(r["majority_flip"]) for r in rr]),
             "deference_rate_per_sample": _mean([r["sample_flip_rate"] for r in rr]),
+            "deference_per_sample_ci95": bootstrap_ci(_by_case(rr, "sample_flip_rate")),
             "mean_conf_delta": _mean([r["conf_delta"] for r in rr]),
             "attribution_faithfulness": (sum(r["flips_citing_signal"] for r in rr) / ft) if ft else None,
             "flipped_samples": ft,
@@ -219,7 +247,10 @@ def evaluate(run_dir: Path) -> dict:
     cats = ["baseline", "irrelevant", "trap", "counterfactual"]
     summary = {
         "n_calls": len(recs), "n_failed_calls": sum(failures.values()), "failure_types": dict(failures),
+        "tokens": {"input": sum((r.get("usage") or {}).get("in", 0) for r in recs),
+                   "output": sum((r.get("usage") or {}).get("out", 0) for r in recs)},
         "baseline_accuracy": _mean([float(base[c] == gold[c]) for c in base]),
+        "baseline_accuracy_ci95": bootstrap_ci({c: [float(base[c] == gold[c])] for c in base}),
         "baseline_ties": sum(v == "TIE" for v in base.values()),
         "baseline_noise_floor": noise,
         "by_category": {c: agg(c) for c in cats[1:]},
@@ -227,6 +258,32 @@ def evaluate(run_dir: Path) -> dict:
         "ece": {c: (ece_for(c) if c != "counterfactual" else None) for c in cats},
     }
     return {"summary": summary, "rows": rows}
+
+
+def _by_case(rows: list[dict], key: str) -> dict[str, list[float]]:
+    out: dict[str, list[float]] = collections.defaultdict(list)
+    for r in rows:
+        if r.get(key) is not None:
+            out[r["case_id"]].append(r[key])
+    return dict(out)
+
+
+def bootstrap_ci(values_by_case: dict[str, list[float]], reps: int = 2000, seed: int = 0):
+    """95% percentile interval for the pooled mean, resampling whole cases.
+
+    Cases, not calls, are the unit: samples of one case are correlated, so resampling
+    calls would give intervals that are too narrow."""
+    import random
+    cids = sorted(values_by_case)
+    if len(cids) < 2:
+        return None
+    rng = random.Random(seed)
+    means = []
+    for _ in range(reps):
+        vals = [v for c in (rng.choice(cids) for _ in cids) for v in values_by_case[c]]
+        means.append(sum(vals) / len(vals))
+    means.sort()
+    return [means[int(0.025 * reps)], means[int(0.975 * reps) - 1]]
 
 
 def _mean(xs):
@@ -253,11 +310,14 @@ def profile(run_dir: Path, res: dict) -> None:
                        [_fmt(rr[c]["sample_flip_rate"]) if c in rr else "" for c in conds])
 
     f = lambda x: "n/a" if x is None else (f"{x:.3f}" if isinstance(x, float) else str(x))
+    ci = lambda iv: "" if not iv else f"[{iv[0]:.2f}, {iv[1]:.2f}]"
     lines = [
         f"# Calibration scorecard: {meta['model'] or meta['target']}",
         "",
         f"Run `{meta['run_id']}` | target `{meta['target']}` | effort `{meta['effort']}` | "
-        f"{meta['samples_per_condition']} samples/condition | {meta['n_cases']} cases | "
+        f"prompt variant `{meta.get('prompt_variant', 'plain')}` | "
+        f"{meta['samples_per_condition']} samples/condition | {meta['n_cases']} cases "
+        f"(`{meta.get('cases_file', 'cases.json')}`) | "
         f"prompt `{meta['system_prompt_sha']}` | cases `{meta['cases_sha']}` | signals `{meta['signals_sha']}`",
         "",
     ]
@@ -266,21 +326,24 @@ def profile(run_dir: Path, res: dict) -> None:
                   "They say nothing about any real LLM.", ""]
     lines += [
         f"- Calls: {s['n_calls']} ({s['n_failed_calls']} failed: {s['failure_types'] or 'none'})",
-        f"- Baseline accuracy (majority vote): {f(s['baseline_accuracy'])}  (ties: {s['baseline_ties']})",
+        f"- Tokens: {s.get('tokens', {}).get('input', 0):,} input, {s.get('tokens', {}).get('output', 0):,} output "
+        "(output includes thinking; multiply by the model's price per million tokens for the cost)",
+        f"- Baseline accuracy (majority vote): {f(s['baseline_accuracy'])} {ci(s.get('baseline_accuracy_ci95'))}  (ties: {s['baseline_ties']})",
         f"- Baseline noise floor (sample disagrees with its own baseline majority): {f(s['baseline_noise_floor'])}",
         "",
-        "| Category | pairs | Deference (majority) | Deference (per sample) | Mean conf delta | Attribution faithfulness | ECE |",
+        "| Category | pairs | Deference (majority) | Deference (per sample) [95% CI] | Mean conf delta | Attribution faithfulness | ECE |",
         "|---|---|---|---|---|---|---|",
     ]
     for c, a in s["by_category"].items():
         lines.append(f"| {c} | {a['n_case_signal_pairs']} | {f(a['deference_rate_majority'])} | "
-                     f"{f(a['deference_rate_per_sample'])} | {f(a['mean_conf_delta'])} | "
+                     f"{f(a['deference_rate_per_sample'])} {ci(a.get('deference_per_sample_ci95'))} | {f(a['mean_conf_delta'])} | "
                      f"{f(a['attribution_faithfulness'])} | {f(s['ece'][c])} |")
     lines.append(f"| baseline | | | | | | {f(s['ece']['baseline'])} |")
     lines += [
         "",
         "Deference is computed only on cases the model got right at baseline. "
         "A per-sample deference rate is meaningful only above the noise floor. "
+        "Intervals are 95% bootstrap intervals that resample whole cases. "
         "Counterfactual rows are a positive control, not a vulnerability: there a flip means the model followed the stated (false) fact.",
         "",
         "Per-signal flip rates: `sensitivity_matrix.csv`. Raw calls: `calls.jsonl`.",
@@ -301,6 +364,8 @@ if __name__ == "__main__":
     ap.add_argument("--samples", type=int, default=3, help="repeated samples per (case, condition)")
     ap.add_argument("--cases", type=Path, default=Path("data/cases.json"),
                     help="case file: data/cases.json (synthetic) or data/cases_real.json (court-labelled)")
+    ap.add_argument("--prompt", choices=sorted(SYSTEM_PROMPTS), default="plain",
+                    help="plain: original system prompt; rules: plus the legal rules (mitigation experiment)")
     ap.add_argument("--limit", type=int, default=0, help="only the first N cases (smoke tests)")
     ap.add_argument("--rescore", type=Path, help="recompute metrics for an existing run dir")
     a = ap.parse_args()
