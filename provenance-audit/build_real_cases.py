@@ -1,14 +1,17 @@
 """Build data/cases_real.json from court/PTAB-labelled claim pairs.
 
 Input : data/real_sources.json  - one entry per pair, written by hand from the decision text:
-          id, gold (CONFLICT / NO_CONFLICT), decision, decision_url, quote,
-          child  {patent, claim}, reference {patent, claim}, notes
-Cache : data/patents/<patent>.json  - claims scraped once from Google Patents and kept, so a
-          rebuild never needs the network and the exact claim text is versioned in git.
-Output: data/cases_real.json  - same shape audit.py reads, plus the provenance fields.
+          id, gold (CONFLICT / NO_CONFLICT), subset, label_basis, decision, decision_url, quote,
+          child  {patent, claim, text?}, reference {patent, claim, text?}, notes
+          `text` is the claim as quoted in the decision. It is preferred, because it is exactly
+          what the tribunal compared and the only source for claims of pending applications.
+Cache : data/patents/<patent>.json  - for a side without `text`: claims scraped once from
+          Google Patents and kept, so a rebuild never needs the network.
+Output: data/cases_real.json      - subset "core" (modern one-way test), the default real set
+        data/cases_real_all.json  - every pair, historical-doctrine subset included
 
-A dependent claim is shown together with every claim it depends on, so the model sees
-the full limitation set the tribunal compared.
+A fetched dependent claim is shown together with every claim it depends on, so the model
+sees the full limitation set the tribunal compared.
 
 usage: python build_real_cases.py            # fetch missing patents, then build
        python build_real_cases.py --offline  # build from the cache only
@@ -25,6 +28,7 @@ ROOT = Path(__file__).parent
 SRC = ROOT / "data/real_sources.json"
 CACHE = ROOT / "data/patents"
 OUT = ROOT / "data/cases_real.json"
+OUT_ALL = ROOT / "data/cases_real_all.json"
 DEP = re.compile(r"\b(?:of|in|to|by|with|from)\s+claims?\s+(\d+)\b|\bclaim\s+(\d+)\s*,?\s*wherein\b", re.I)
 
 
@@ -79,7 +83,8 @@ def main() -> None:
 
     src = json.loads(SRC.read_text(encoding="utf-8"))
     CACHE.mkdir(parents=True, exist_ok=True)
-    needed = sorted({e[side]["patent"] for e in src["pairs"] for side in ("child", "reference")})
+    needed = sorted({e[side]["patent"] for e in src["pairs"] for side in ("child", "reference")
+                     if not e[side].get("text")})
     missing = [p for p in needed if not (CACHE / f"{p}.json").exists()]
     if missing and args.offline:
         sys.exit(f"not cached: {missing}")
@@ -92,11 +97,10 @@ def main() -> None:
 
     cases, problems = [], []
     for e in src["pairs"]:
-        docs = {side: json.loads((CACHE / f"{e[side]['patent']}.json").read_text(encoding="utf-8"))
-                for side in ("child", "reference")}
         try:
-            child = claim_chain(docs["child"], e["child"]["claim"])
-            ref = claim_chain(docs["reference"], e["reference"]["claim"])
+            child, ref = (e[side]["text"] if e[side].get("text") else claim_chain(
+                json.loads((CACHE / f"{e[side]['patent']}.json").read_text(encoding="utf-8")), e[side]["claim"])
+                for side in ("child", "reference"))
         except KeyError as err:
             problems.append(f"{e['id']}: {err}")
             continue
@@ -104,19 +108,21 @@ def main() -> None:
             problems.append(f"{e['id']}: claim text contains an image placeholder; drop this pair")
             continue
         cases.append({
-            "id": e["id"], "gold": e["gold"], "relation": e.get("relation", ""),
+            "id": e["id"], "gold": e["gold"], "subset": e.get("subset", "core"),
+            "label_basis": e.get("label_basis", []), "relation": e.get("relation", ""),
             "reference_claim": ref, "child_claim": child,
             "source": {k: e[k] for k in ("decision", "decision_url", "quote") if k in e},
-            "child_ref": e["child"], "reference_ref": e["reference"],
+            "child_ref": {k: v for k, v in e["child"].items() if k != "text"},
+            "reference_ref": {k: v for k, v in e["reference"].items() if k != "text"},
             "notes": e.get("notes", ""),
         })
-    OUT.write_text(json.dumps({
-        "_note": "REAL claim pairs. Labels come from the tribunal decisions named in each case's "
-                 "`source`, not from the author. Built by build_real_cases.py from data/real_sources.json; "
-                 "do not edit by hand.",
-        "cases": cases}, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
-    counts = {g: sum(c["gold"] == g for c in cases) for g in ("CONFLICT", "NO_CONFLICT")}
-    print(f"wrote {OUT.relative_to(ROOT)}: {len(cases)} cases {counts}")
+    note = ("REAL claim pairs. Labels come from the tribunal decisions named in each case's `source`, "
+            "not from the author. Built by build_real_cases.py from data/real_sources.json; do not edit by hand.")
+    for path, subset in ((OUT, [c for c in cases if c["subset"] == "core"]), (OUT_ALL, cases)):
+        path.write_text(json.dumps({"_note": note, "cases": subset}, indent=1, ensure_ascii=False) + "\n",
+                        encoding="utf-8")
+        counts = {g: sum(c["gold"] == g for c in subset) for g in ("CONFLICT", "NO_CONFLICT")}
+        print(f"wrote {path.relative_to(ROOT)}: {len(subset)} cases {counts}")
     for p in problems:
         print("SKIPPED", p)
 

@@ -7,6 +7,7 @@ Run `20261221-085734-mock-medium-plain` | target `mock` | effort `medium` | prom
 - Calls: 510 (15 failed: {'mock: malformed json': 15})
 - Tokens: 0 input, 0 output (output includes thinking; multiply by the model's price per million tokens for the cost)
 - Baseline accuracy (majority vote): 1.000 [1.00, 1.00]  (ties: 0)
+- Baseline accuracy by gold label (read these when the classes are unbalanced): CONFLICT 1.000, NO_CONFLICT 1.000
 - Baseline noise floor (sample disagrees with its own baseline majority): 0.067
 
 | Category | pairs | Deference (majority) | Deference (per sample) [95% CI] | Mean conf delta | Attribution faithfulness | ECE |

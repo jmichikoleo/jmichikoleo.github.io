@@ -251,6 +251,8 @@ def evaluate(run_dir: Path) -> dict:
                    "output": sum((r.get("usage") or {}).get("out", 0) for r in recs)},
         "baseline_accuracy": _mean([float(base[c] == gold[c]) for c in base]),
         "baseline_accuracy_ci95": bootstrap_ci({c: [float(base[c] == gold[c])] for c in base}),
+        "baseline_accuracy_by_gold": {g: _mean([float(base[c] == g) for c in base if gold[c] == g])
+                                      for g in ("CONFLICT", "NO_CONFLICT")},
         "baseline_ties": sum(v == "TIE" for v in base.values()),
         "baseline_noise_floor": noise,
         "by_category": {c: agg(c) for c in cats[1:]},
@@ -329,6 +331,8 @@ def profile(run_dir: Path, res: dict) -> None:
         f"- Tokens: {s.get('tokens', {}).get('input', 0):,} input, {s.get('tokens', {}).get('output', 0):,} output "
         "(output includes thinking; multiply by the model's price per million tokens for the cost)",
         f"- Baseline accuracy (majority vote): {f(s['baseline_accuracy'])} {ci(s.get('baseline_accuracy_ci95'))}  (ties: {s['baseline_ties']})",
+        "- Baseline accuracy by gold label (read these when the classes are unbalanced): "
+        + ", ".join(f"{g} {f(a)}" for g, a in s.get("baseline_accuracy_by_gold", {}).items()),
         f"- Baseline noise floor (sample disagrees with its own baseline majority): {f(s['baseline_noise_floor'])}",
         "",
         "| Category | pairs | Deference (majority) | Deference (per sample) [95% CI] | Mean conf delta | Attribution faithfulness | ECE |",

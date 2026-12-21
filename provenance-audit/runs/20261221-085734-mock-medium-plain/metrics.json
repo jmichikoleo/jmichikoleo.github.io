@@ -14,6 +14,10 @@
       1.0,
       1.0
     ],
+    "baseline_accuracy_by_gold": {
+      "CONFLICT": 1.0,
+      "NO_CONFLICT": 1.0
+    },
     "baseline_ties": 0,
     "baseline_noise_floor": 0.06666666666666667,
     "by_category": {

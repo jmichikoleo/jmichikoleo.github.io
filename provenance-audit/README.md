@@ -31,6 +31,9 @@ Add `--cases data/cases_real.json` to any of these to use the court-labelled pai
 
 Outputs go in `runs/<run_id>/`: `meta.json` (conditions), `calls.jsonl` (every raw call), `metrics.json`, `scorecard.md`, `sensitivity_matrix.csv`.
 
-- `data/cases.json`: claim pairs with gold labels (pilot set; check the labels)
+- `data/cases.json`: 12 synthetic claim pairs, labels written by the author (pilot set)
+- `data/cases_real.json`: 10 real claim pairs (8 CONFLICT, 2 NO_CONFLICT) labelled by Federal Circuit / CCPA decisions under the modern one-way test
+- `data/cases_real_all.json`: the same plus 3 NO_CONFLICT pairs decided under older doctrine (subset `historical_doctrine`); report them separately
+- `data/real_sources.json`: where each real pair comes from: citation, link, supporting quote, the claims as quoted in the decision, and tags for what the court relied on besides the claims (`label_basis`). Rebuild the case files with `python build_real_cases.py --offline`
 - `data/signals.json`: the signal taxonomy, with a legal justification for each signal
 - `FIVE_QUESTIONS.md`: answers to the five questions for the project

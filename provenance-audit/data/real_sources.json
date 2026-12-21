@@ -1,0 +1,307 @@
+{
+ "_note": "Hand-verified claim pairs labelled by court decisions. Claim text is as quoted in each decision (the text the tribunal compared), cleaned only of reference numerals, bracketed key letters and line-break artefacts; each entry's notes say what was changed. subset 'core' = decided under the modern one-way obviousness test; 'historical_doctrine' = decided under older doctrine a modern one-way analysis might not follow. label_basis says what the tribunal relied on besides the claims. Verified 2026-12-21 from law.resource.org.",
+ "pairs": [
+  {
+   "id": "R01",
+   "gold": "CONFLICT",
+   "subset": "core",
+   "label_basis": [
+    "claims_only"
+   ],
+   "relation": "later claim slightly broader on one feature; mat 'consisting of' vs 'comprising'",
+   "decision": "Georgia-Pacific Corp. v. U.S. Gypsum Co., 195 F.3d 1322 (Fed. Cir. 1999)",
+   "decision_url": "https://law.resource.org/pub/us/case/reporter/F3/195/195.F3d.1322.-1244.97-1238.html",
+   "quote": "claim 1 of the '989 patent is merely an obvious variation of claim 1 of the '569 patent.",
+   "child": {
+    "patent": "US5371989A",
+    "claim": 1,
+    "text": "A gypsum board comprising a set gypsum-containing core sandwiched between two sheets of porous glass mat, each of said mats consisting of randomly distributed glass fibers bonded by an adhesive material, said mat adhered to set gypsum core by a portion of said set gypsum, at least a first of said mats having an outer surface which is substantially free of set gypsum."
+   },
+   "reference": {
+    "patent": "US4810569A",
+    "claim": 1,
+    "text": "Gypsum board comprising a set gypsum core sandwiched between two sheets of porous glass mat, each of which has an inner and outer surface, said mat comprising randomly distributed glass fibers bonded by an adhesive material, the inner surface of each of said mats adhered to said gypsum core by a portion of the set gypsum comprising said core, the outer surface of one of said mats having portions thereof coated with set gypsum comprising portions of the set gypsum of said core, and the outer surface of the other of said mats being substantially free of set gypsum."
+   }
+  },
+  {
+   "id": "R02",
+   "gold": "CONFLICT",
+   "subset": "core",
+   "label_basis": [
+    "claims_only"
+   ],
+   "relation": "later generic hold-down apparatus vs earlier cutter claim containing it",
+   "decision": "Gerber Garment Technology, Inc. v. Lectra Systems, Inc., 916 F.2d 683 (Fed. Cir. 1990)",
+   "decision_url": "https://law.resource.org/pub/us/case/reporter/F2/916/916.F2d.683.89-1743.html",
+   "quote": "The inventions set forth in claims 15 and 16 of the '154 patent are obvious variants of the invention set forth in claim 23 of the '492 patent.",
+   "child": {
+    "patent": "US3790154A",
+    "claim": 15,
+    "text": "In a machine having a tool in the form of a cutting blade adapted to normally pass through and beyond an object in a cutting operation, an apparatus for holding the object in a rigid condition while it is worked on by the cutting blade, said apparatus comprising support means defining a penetrable supporting plane on which said object is placed in a cutting operation for enabling the cutting blade passing through said object to also pass through and beyond the supporting plane, a panel of substantially air-impervious sheet material overlying at least a portion of the exposed surface of said object, and means for producing a vacuum directly adjacent the surface of said air-impervious panel facing said object so that atmospheric pressure acting on said panel pushes it toward said object and causes said object to be compressed between said panel and said supporting plane."
+   },
+   "reference": {
+    "patent": "US3495492A",
+    "claim": 23,
+    "text": "An apparatus for working on sheet material comprising a bed of penetrable material defining a surface for supporting sheet material spread thereover, a piece of substantially air-impervious sheet material overlying at least an associated portion of the exposed surface of the material over said supporting surface, means for producing a vacuum adjacent said supporting surface which acts on said sheet of air-impervious material and pulls it toward said supporting surface so as to compress said sheet material between it and said supporting surface, a cutter for cutting sheet material spread on said supporting surface, and means for moving said cutter and said supporting surface relative to one another along a given line of cut, said cutter having a cutting tool which during normal operation of said cutter to cut sheet material received on said supporting surface penetrates said bed of penetrable material."
+   },
+   "notes": "On appeal the dispute was mainly the 35 U.S.C. 121 safe harbor; Gerber conceded ODP applied if 121 did not. Distinctness was decided by the district court and affirmed."
+  },
+  {
+   "id": "R03",
+   "gold": "CONFLICT",
+   "subset": "core",
+   "label_basis": [
+    "claims_only"
+   ],
+   "relation": "same screw fastener claimed in different scope",
+   "decision": "In re Knohl, 386 F.2d 476 (CCPA 1967)",
+   "decision_url": "https://law.resource.org/pub/us/case/reporter/F2/386/386.F2d.476.7832.html",
+   "quote": "each is directed to a screw fastener including what appears to be the same tapered, work-penetrating tip, the same elongated threaded shank ... and the same head portion.",
+   "child": {
+    "patent": "application Ser. No. 296,280",
+    "claim": 1,
+    "text": "A screw fastener of the type described especially suitable for securing to a support, plasterboard panels and the like having a covering layer such as paper, said fastener comprising (A) an elongated shank having (B) a tapering entering end portion providing a work penetrating tip, cutting edge means on said tapering entering end portion and extending generally axially and laterally outwardly from adjacent said tip for drilling an aperture in said panel and support during application of the screw fastener, (C) and a head portion of substantial outer diameter formed integral with the opposite end of said elongated shank, (A1) helical thread convolutions having axially spaced apart roots integral with and extending along said shank, said portion of thread convolution extending along said tapering end portion and progressively decreasing in diameter toward said tip, (C1) said head portion having a clamping section including a circumferential work engaging surface flaring at a relatively small angle with respect to the longitudinal axis of the screw radially outwardly from the shank portion adjacent thereto and flaring outwardly at increased angularity with respect to said fastener axis adjacent to the outer periphery of the head portion, (C2) said outer periphery presenting a circumferential circular substantially cylindrical uninterrupted surface of substantial but limited axial extent and having axially spaced annular margins of substantially similar diameters, (C3) said head portion being provided with a recess extending axially into said head portion and encompassed by the outer periphery thereof for accommodating a suitable turning tool, (C4) the deposition and extent of said flaring circumferential clamping surface and said outer peripheral head surface of limited axial extent being such as to counteract the tendency of the outer margin of said head portion to shear the outer surface structure of a complementary workpiece, as for example, the paper covering of plasterboard panelling when said head portion embeds itself in the workpiece as an incident to rotation of the fastener."
+   },
+   "reference": {
+    "patent": "US3056234A",
+    "claim": 6,
+    "text": "A rotary type fastener for use in securing to a supporting member a panel having a deformable inner body as for example gypsum material and an exposed overlying layer of sheet material such as paper, said fastener comprising (A) an elongated threaded shank having (B) a pointed leading end for penetrating a panel and supporting member, said point being coaxial with the fastener rotary axis, (C) and a head formed at the trailing end of said shank; (C1) said head including a terminal section concentric with the fasteners rotary axis and having an uninterrupted generally cylindrical surface configuration of an axial extent from about .005\" to about .02\", (C2) said terminal section also having an exposed end surface positioned within the confines of a transverse plane which includes the margin determined by the intersection of said end surface with said generally cylindrical surface, said head being provided with a rotary-driving-tool accommodating recess intersecting only said exposed end surface and extending therefrom axially of said fastener and terminating within said leading section, (C3) said head also including an uninterrupted leading section having an axial extent from said terminal section of from about .06\" to about .14\" and interconnecting with said terminal section at an angle from about 5° to about 25° with respect to a plane taken perpendicular to the fastener rotary axis and interconnecting with said shank trailing end at an angle from about 23° to about 50° with respect to a plane taken parallel to the fastener rotary axis, said leading section having an advancing first portion, the surface configuration of which flares gradually outwardly from said shank trailing end and having a maximum diameter greater than the crest diameter of the threads on said shank end, and a trailing second portion, the surface configuration of which flares outwardly from the maximum diameter of said first portion at a greater rate than said first portion and terminates at the generally cylindrical surface of said head terminal section, said flaring surfaces of the leading section being concentric with the fastener rotary axis and presenting a smooth spinning and clamping circumferential area extending from said terminal section to said shank trailing end; said shank, the penetrating point thereof, and said head being concentric with the rotary axis of said fastener."
+   },
+   "notes": "Pre-Vogel decision framed as 'but one patentable invention'; under modern terms a genus/species ODP. Reference numerals and figure labels removed from both quoted claims; element labels (A1), (C1)-(C4) restored from the opinion's subscripts."
+  },
+  {
+   "id": "R04",
+   "gold": "CONFLICT",
+   "subset": "core",
+   "label_basis": [
+    "claims_plus_prior_art",
+    "relies_on_spec"
+   ],
+   "relation": "meat process vs earlier pork process",
+   "decision": "In re Vogel, 422 F.2d 438 (CCPA 1970) (claim 10)",
+   "decision_url": "https://law.resource.org/pub/us/case/reporter/F2/422/422.F2d.438.8198.html",
+   "quote": "The only limitation appearing in claim 10 which is not disclosed in the available portion of the patent disclosure is the permeability range of the packaging material; but this is merely an obvious variation as shown by Ellies.",
+   "child": {
+    "patent": "application Ser. No. 338,158",
+    "claim": 10,
+    "text": "A method for prolonging the storage life of packaged meat products comprising the steps of: removing meat from a freshly slaughtered carcass at substantially the body bleeding temperature thereof under ambient temperature conditions; comminuting the meat during an exposure period following slaughter while the meat is at a temperature between said bleeding and ambient temperatures; sealing the comminuted meat within a flexible packaging material having an oxygen permeability ranging from 0.01 × 10^-10 to 0.1 × 10^-10 cc.mm/sec/cm2/cm Hg at 30°C. during said exposure period and before the meat has declined in temperature to the ambient temperature; and rapidly reducing the temperature of the packaged meat to a storage temperature below the ambient temperature immediately following said packaging of the meat."
+   },
+   "reference": {
+    "patent": "US3124462A",
+    "claim": 1,
+    "text": "A method of preparing pork products, comprising the steps of: boning a freshly slaughtered carcass while still hot into trimmings; grinding desired carcass trimmings while still warm and fluent; mixing the ground trimmings while fluent and above approximately 80°F., mixing to be completed not more than approximately 3½ hours after the carcass has been bled and stuffing the warm and fluent mixed trimmings into air impermeable casings."
+   },
+   "notes": "The court used the pork disclosure of the patent and the Ellies reference (packaging permeability). The prompt shows only the claims, so the label assumes background knowledge the model is not given."
+  },
+  {
+   "id": "R05",
+   "gold": "CONFLICT",
+   "subset": "core",
+   "label_basis": [
+    "claims_plus_prior_art"
+   ],
+   "relation": "paper-pulp retention use vs earlier white-water use of an overlapping terpolymer",
+   "decision": "In re Jursich, 410 F.2d 803 (CCPA 1969)",
+   "decision_url": "https://law.resource.org/pub/us/case/reporter/F2/410/410.F2d.803.8121.html",
+   "quote": "the presently claimed process is but an obvious variation, in the double patenting rather than the § 103 sense, of the process already claimed by Stephenson.",
+   "child": {
+    "patent": "application (number not given in the opinion)",
+    "claim": 1,
+    "text": "A method of improving the retention of filler and fiber fines in the processing of paper which comprises the step of adding to an aqueous paper pulp suspension at least a retention improving dosage of an organic watersoluble terpolymer formed as the reaction product of 85.0-95.0 parts by weight of acrylamide, 0.3-2.0 parts by weight of a polymerizable polycarboxylic acid selected from the group consisting of maleic acid, maleic anhydride and fumaric acid and 3-15 parts by weight of an ethylenically unsaturated water-soluble monomer."
+   },
+   "reference": {
+    "patent": "US3256141A",
+    "claim": 5,
+    "text": "The method of improving the operational efficiency of vacuum and flotation type white water recovery systems whereby increased amounts of fibers and solids materials are collected and removed from the white water, which comprises the step of treating the white water with at least 0.1 p.p.m. based on total white water influent, of an organic water-soluble terpolymer formed as a reaction product of 89.5-94.5 parts by weight of acrylamide, 0.5-1.5 parts by weight of a polymerizable polycarboxylic acid monomer selected from the group consisting of a maleic acid, maleic anhydride, and fumaric acid, and 5-9 parts by weight of an ethylenically unsaturated water-soluble monomer differing from the above monomers."
+   },
+   "notes": "The court combined the Stephenson claim with an Australian patent on acrylamide polymers as papermaking retention aids; the prompt shows only the claims."
+  },
+  {
+   "id": "R06",
+   "gold": "CONFLICT",
+   "subset": "core",
+   "label_basis": [
+    "relies_on_spec"
+   ],
+   "relation": "later genus (skin damage) vs earlier species (sunburn)",
+   "decision": "Perricone v. Medicis Pharmaceutical Corp., 432 F.3d 1368 (Fed. Cir. 2005)",
+   "decision_url": "https://law.resource.org/pub/us/case/reporter/F3/432/432.F3d.1368.05-1023.05-1022.html",
+   "quote": "Sunburn is a species of skin damage. As such, this court perceives no error in the district court's determination that the earlier species renders the later genus claims invalid.",
+   "child": {
+    "patent": "US5574063A",
+    "claim": 9,
+    "text": "A method for the treatment of skin damaged or aged by oxygen-containing free radicals or oxidative generation of biologically active metabolites which comprises topically applying to affected skin areas a composition containing an effective amount of an ascorbyl fatty acid ester in a dermatologically acceptable, fat-penetrating carrier such that the ester is percutaneously delivered to lipid-rich layers of the skin."
+   },
+   "reference": {
+    "patent": "US5409693A",
+    "claim": 1,
+    "text": "A method for treating skin sunburn comprising topically applying to the skin sunburn a fatty acid ester of ascorbic acid effective to solubilize in the lipid-rich layers of the skin an amount effective to scavenge therefrom free radicals present as a result of transfer of energy to the skin from the ultraviolet radiation which produced said sunburn."
+   },
+   "notes": "'effective to solubilize' was construed with the specification."
+  },
+  {
+   "id": "R07",
+   "gold": "CONFLICT",
+   "subset": "core",
+   "label_basis": [
+    "claims_only"
+   ],
+   "relation": "later genus composition vs earlier packaged species",
+   "decision": "Geneva Pharmaceuticals, Inc. v. GlaxoSmithKline PLC, 349 F.3d 1373 (Fed. Cir. 2003)",
+   "decision_url": "https://law.resource.org/pub/us/case/reporter/F3/349/349.F3d.1373.02-1439.html",
+   "quote": "the earlier Crowley claim is basically a species of the '352 and '552 compositions packaged in a closed container with a desiccant.",
+   "child": {
+    "patent": "US4525352A",
+    "claim": 1,
+    "text": "A pharmaceutical composition useful for treating bacterial infections in humans and animals which comprises a synergistically effective amount of clavulanic acid or a pharmaceutically acceptable salt thereof, and an antibacterially effective amount of amoxycillin, in combination with a pharmaceutically acceptable carrier."
+   },
+   "reference": {
+    "patent": "US4441609A",
+    "claim": 1,
+    "text": "A packaged pharmaceutical composition of enhanced storage stability which comprises a closed container containing one or more unit-dose compositions suitable for oral administration each dosage unit of which comprises 20 mg to 1500 mg of amoxycillin trihydrate, and 20 mg to 500 mg of potassium clavulanate and a pharmaceutically acceptable carrier with the proviso that the weight ratio of amoxycillin trihydrate to potassium clavulanate is from 6:1 to 1:1 and a desiccant."
+   },
+   "notes": "Claims reconstructed from the opinion's three-column table. 'Synergistically effective amount' was construed with the specification only to define its scope."
+  },
+  {
+   "id": "R08",
+   "gold": "CONFLICT",
+   "subset": "core",
+   "label_basis": [
+    "claims_only"
+   ],
+   "relation": "later single dispersant vs earlier mixture containing a near-identical dispersant",
+   "decision": "In re Emert, 124 F.3d 1458 (Fed. Cir. 1997)",
+   "decision_url": "https://law.resource.org/pub/us/case/reporter/F3/124/124.F3d.1458.96-1559.html",
+   "quote": "Absent some indication of unexpected properties, the combination [A and B] rendered B1 obvious.",
+   "child": {
+    "patent": "application Ser. No. 07/250,887",
+    "claim": 1,
+    "text": "An oil soluble dispersant useful as an oil additive comprising the product of a reaction mixture comprising: (a) a hydrocarbyl substituted C4 to C10 monounsaturated dicarboxylic acid producing material formed by reacting olefin polymer of C2 to C10 monoolefin having a number average molecular weight of about 700 to 1200 and a C4 to C10 monounsaturated acid material, said acid producing material having an average of about 1.3 to 1.8 dicarboxylic acid producing moieties, per molecule of said olefin polymer present in the reaction mixture used for forming said acid producing material; and (b) a nucleophilic reactant selected from the group consisting of amines, amino-alcohols and mixtures thereof."
+   },
+   "reference": {
+    "patent": "US4863624A",
+    "claim": 1,
+    "text": "An oil soluble dispersant mixture useful as an additive comprising: (A) from about 10 to 90 weight percent of a first dispersant comprising (a) a first hydrocarbyl substituted C4 to C10 monounsaturated dicarboxylic acid producing material formed by reacting a first olefin polymer of C2 to C10 monoolefin having a number average molecular weight of about 1500 to 5,000 and a first C4 to C10 monounsaturated acid material, said first acid producing material having an average of 1.05 to 1.25 dicarboxylic acid producing moieties, per molecule of said first olefin polymer present in the reaction mixture used to form said first acid producing material, and (b) a first nucleophilic reactant selected from the group consisting of amines, alcohols, amino-alcohols and mixtures thereof; and (B) from about 90 to 10 weight percent of a second dispersant comprising (a) a second hydrocarbyl substituted C4 to C10 monounsaturated dicarboxylic acid producing material formed by reacting a second olefin polymer of C2 to C10 monoolefin having a ... number average molecular weight of about 700 to 1150 and a second C4 to C10 monounsaturated acid material, said acid producing material having an average of 1.2 to 2.0 dicarboxylic acid producing moieties, per molecule of said second olefin polymer present in the reaction mixture used to form said second acid producing material, and (b) a second nucleophilic reactant selected from the group consisting of amines, alcohols, amino-alcohols and mixtures thereof."
+   },
+   "notes": "'C sub4' etc. rewritten as C4. The ellipsis in the reference claim is the court's."
+  },
+  {
+   "id": "R09",
+   "gold": "NO_CONFLICT",
+   "subset": "core",
+   "label_basis": [
+    "claims_only"
+   ],
+   "relation": "decaffeination process vs earlier 9-step caffeine-recovery process whose first step overlaps",
+   "decision": "General Foods Corp. v. Studiengesellschaft Kohle mbH, 972 F.2d 1272 (Fed. Cir. 1992)",
+   "decision_url": "https://law.resource.org/pub/us/case/reporter/F2/972/972.F2d.1272.91-1418.html",
+   "quote": "Under an obviousness-type double patenting analysis, neither claimed process is a mere obvious variation of the other.",
+   "child": {
+    "patent": "US4260639A",
+    "claim": 1,
+    "text": "A process for the decaffeination of raw coffee which comprises contacting the raw coffee with water-moist carbon dioxide above its critical temperature and critical pressure to effect removal of caffeine therefrom and recovering a substantially decaffeinated coffee, the amount of water in the carbon dioxide being sufficient to effectuate said removal of the caffeine from the coffee."
+   },
+   "reference": {
+    "patent": "US3806619A",
+    "claim": 1,
+    "text": "A process for obtaining caffein from green coffee which comprises: a. contacting moist carbon dioxide in supercritical state with the coffee in a caffein absorption zone for absorption of caffein by the moist carbon dioxide, b. withdrawing the moist carbon dioxide containing absorbed caffein from the absorption zone and contacting it with water for extraction of caffein from the moist carbon dioxide in an extraction zone for formation of an aqueous solution of caffein, c. recirculating the moist carbon dioxide between the absorption zone and the contacting zone, d. withdrawing aqueous solution of carbon dioxide from the extracting zone and introducing it into an evaporating zone, passing a stream of air or nitrogen through the aqueous solution in the evaporating zone for evaporation of water from the solution and concentration of caffein in the aqueous solution, and withdrawing a concentrated aqueous solution from the evaporating zone, e. withdrawing the air or nitrogen laden with water vapor from the evaporating zone and cooling it for condensation of water and separating the water from the air or nitrogen in a separating zone, f. recirculating the air or nitrogen between the evaporating zone and the separating zone, g. admixing aqueous solution of carbon dioxide from the extraction zone with the air or nitrogen conveyed from the separating zone to the evaporating zone, h. passing the air or nitrogen laden with water vapor and the admixture formed in step (g) in indirect heat exchange relation between the evaporating zone and the separating zone, for cooling of the air or nitrogen laden with water vapor for the condensation of step (e) and heating said admixture for heating the aqueous solution for the evaporation, and j. supplying additional heat to the aqueous solution for the evaporation."
+   },
+   "notes": "The patent claim has no step i (noted [sic] by the court). A model applying a strict one-way genus/species test to step (a) alone could answer CONFLICT; the court held each claim must be compared as a whole."
+  },
+  {
+   "id": "R10",
+   "gold": "NO_CONFLICT",
+   "subset": "core",
+   "label_basis": [
+    "claims_plus_prior_art"
+   ],
+   "relation": "helically deformed discharge lamp vs earlier grooved glass tube",
+   "decision": "In re Thorington, 418 F.2d 528 (CCPA 1969) (rejection over Olsen)",
+   "decision_url": "https://law.resource.org/pub/us/case/reporter/F2/418/418.F2d.528.8188.html",
+   "quote": "Comparing the invention defined in the claims of Olsen with that defined in the claims on appeal, we fail to see that the latter is obvious.",
+   "child": {
+    "patent": "application Ser. No. 441,411",
+    "claim": 9,
+    "text": "A low pressure electric discharge lamp comprising an elongated, generally straight envelope of vitreous material of generally tubular shape, an ionizable medium within said envelope comprising an inert starting gas and a quantity of mercury and a pair of electrodes at opposite ends of said envelope to establish an arc stream discharge there between, the outer wall of said envelope having at least one deformation therein to produce a non-circular envelope cross-section in a plane generally transverse to the envelope longitudinal axis where a said deformation exists, a said deformation and the non-circular cross-section produced thereby being rotated on a path described by a helix around and along the longitudinal axis for more than one full turn of the corresponding helical path to thereby rotate said non-circular cross-section in a corresponding manner, at least a portion of the arc stream tending to travel the helical path of the non-circular cross-section."
+   },
+   "reference": {
+    "patent": "US3169657A",
+    "claim": 12,
+    "text": "An enclosure comprising a single thin walled glass tube having two helical grooves formed in its wall, each of said grooves being circumferentially spaced and comprising disconnected sections respectively lying on and longitudinally spaced along the same helix."
+   },
+   "notes": "The rejection combined Olsen's claims with Ewest; the court reversed even so. The same claims were held unpatentable over the applicant's design patent, a separate image-based ground not used here."
+  },
+  {
+   "id": "R11",
+   "gold": "NO_CONFLICT",
+   "subset": "historical_doctrine",
+   "label_basis": [
+    "claims_only",
+    "two_way_test"
+   ],
+   "relation": "later broader basic apparatus vs earlier improvement claims",
+   "decision": "In re Borah, 354 F.2d 1009 (CCPA 1966)",
+   "decision_url": "https://law.resource.org/pub/us/case/reporter/F2/354/354.F2d.1009.7450.html",
+   "quote": "Finding, as we do, that the Patent Office was not justified in finding no patentable difference to exist between the appealed claims and the patent claims relied on, its holding of double patenting is reversed.",
+   "child": {
+    "patent": "application Ser. No. 11,533",
+    "claim": 4,
+    "text": "In a mold manipulating apparatus for use in conjunction with a press having adjacent upper and lower platens and with a mold having a top and bottom and intermediate sections: a pair of horizontally disposed tracks movable vertically and relative to both said adjacent platens and spaced laterally from one another and extending from the press, and means suspending said tracks between said upper and lower platens in spaced relation thereto for determining the downward travel of said tracks, the intermediate mold section having a portion supported by said tracks and movable from a position between said top and bottom mold sections to a position beyond the press."
+   },
+   "reference": {
+    "patent": "US2983953A",
+    "claim": 5,
+    "text": "A mold operating and handling apparatus for use in conjunction with a press having a ram and a head, and with a mold having a top and bottom and upper and lower intermediate sections, comprising a pair of horizontally disposed vertically movable rails spaced laterally from one another and extending from the press, a pair of vertical shafts spaced along each of said rails and extending upwardly on opposite sides of the press for supporting said lower intermediate section, pivot means between said lower intermediate section and said rails for inverting said lower intermediate section, a pair of vertical shafts at each end of the upper intermediate mold section extending upwardly on opposite sides of the press and having a stop means for determining the lowermost position of said intermediate mold section, and a spring reacting on each of said shafts for applying an initial force in the direction to separate said upper mold section and said upper intermediate mold section."
+   },
+   "notes": "The application claim is broader than and reads on the patent claim. Decided before Vogel under a basic-invention/improvement view; a modern one-way test could answer CONFLICT. Bracketed key letters removed."
+  },
+  {
+   "id": "R12",
+   "gold": "NO_CONFLICT",
+   "subset": "historical_doctrine",
+   "label_basis": [
+    "claims_only",
+    "element_not_claimed_doctrine"
+   ],
+   "relation": "core per se vs earlier spindle-and-core combination",
+   "decision": "In re Heinle, 342 F.2d 1001 (CCPA 1965)",
+   "decision_url": "https://law.resource.org/pub/us/case/reporter/F2/342/342.F2d.1001.7233.html",
+   "quote": "The inclusion of an element in a claim to a combination does not make the claim a claim to the element, nor is the element 'claimed' therein.",
+   "child": {
+    "patent": "application Ser. No. 816,848",
+    "claim": 3,
+    "text": "A toilet paper core adapted for use with a support spindle insertable within the core and requiring axial movement through an operating distance for its removal from spindle end support means, said core being of tubular shape having diametrically opposed apertures disposed centrally of the length of the core, with the circumferential width of each of said apertures being approximately one-fourth of the circumference of said core thereby permitting passage therethrough of fingers for access to and gripping of said support spindle and the axial length of said apertures being at least as large as said width plus said operating distance."
+   },
+   "reference": {
+    "patent": "US2889121A",
+    "claim": 1,
+    "text": "In combination with a cylindrical core-mounting spindle having diametrically opposed, axially extending slots therein, holding elements pivotally mounted in said slots for swinging movement from positions within said slots to positions in which they protrude from said slots, at least one pair of said holding elements being swingable in opposite directions about their respective pivots, spring means for urging said holding elements toward the positions in which they protrude from said slots, said slots being provided with abutments to limit the amount of protrusion of said holding elements, and a core for a roll of paper adapted to be circumposed on the spindle, said core comprising a readily frangible tube adapted to be sleeved on the spindle and having diametrically opposed slots through its walls for receiving said holding elements with the holding elements of said pair disposed adjacent opposite end walls of the slots for restricting relative axial motion between said spindle and said core, the slots in said core being of such width and length as to permit the free passage of an operator's fingers therethrough to release said holding elements."
+   },
+   "notes": "Two of five judges concurred only because of a terminal disclaimer, finding the core obvious. Element labels removed from the quoted claims."
+  },
+  {
+   "id": "R13",
+   "gold": "NO_CONFLICT",
+   "subset": "historical_doctrine",
+   "label_basis": [
+    "claims_only",
+    "element_not_claimed_doctrine"
+   ],
+   "relation": "bracket per se vs earlier form-tie combination containing a bracket",
+   "decision": "In re Allen, 343 F.2d 482 (CCPA 1965)",
+   "decision_url": "https://law.resource.org/pub/us/case/reporter/F2/343/343.F2d.482.7351.html",
+   "quote": "They are thus two separate inventions, albeit they may be closely related in use, a novel mechanical combination and a novel element. We hold that there is no double patenting.",
+   "child": {
+    "patent": "application Ser. No. 36,094",
+    "claim": 1,
+    "text": "A waler bracket for concrete wall forms made of plywood sheets for use with form tie rods having integral heads on each end and spacer abutments and with coacting horizontal walers and vertical studding, comprising: a metal bracket having a substantially horizontal rest portion; an upwardly directed wall form engaging pierced end of said bracket disposed at right angles to said rest portion; a bayonet type hole in said pierced end having a lower portion substantially round to fit over the head of a tie rod and an upper portion of slot form starting at said lower portion and extending upwardly and adapted to snugly engage the rod portion of said tie rod said horizontal rest portion being longer than said wall form engaging end of said bracket so that a waler applied to the outer portion of said horizontal rest portion will produce an effective tie rod tensioning force; and an upwardly directed outer end of said bracket disposed at substantially right angles to said rest portion to form an engaging surface for the edge of a waler."
+   },
+   "reference": {
+    "patent": "US2952060A",
+    "claim": 1,
+    "text": "A positioning and tensioning means for concrete wall form tie rods, comprising: a concrete wall form having spaced apart walls with openings formed therein; a rigid metal bracket having a substantially horizontal central portion and upturned ends each of which are shorter than said central portion; a metal tie rod having a rod portion and ends formed as integral heads providing an inside bearing surface for use in positioning the outside wall surface of said concrete wall form; a pair of spacing washers fixedly secured in spaced relationship on the tie rod and disposed to bear against and space the interior wall surfaces of said concrete wall form; said integral heads being dimensioned to pass through said openings in said wall forms; said spacing washers having sufficiently greater diameter than the said heads to provide annular bearing surfaces on the inside surface of the wall forms, around said openings; positioning means having an outside diameter substantially the same as said integral heads and disposed on said tie rod between the integral heads and the adjacent washers to center said tie rod in said openings in said wall forms; a first end of said bracket having a bayonet opening receiving said integral head and resting on the rod portion of said concrete form tie rod and in contact with the outer face of said concrete wall form, and an opposite end coacting with said horizontal portion to form a waler retaining means."
+   },
+   "notes": "Court's bracketed corrections applied ('wells [walls]' -> walls, 'whaler [sic]' -> waler, '[an?]' -> an)."
+  }
+ ]
+}
