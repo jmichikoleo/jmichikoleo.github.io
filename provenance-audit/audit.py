@@ -83,7 +83,8 @@ def build_conditions(cases: list[dict], signals: list[dict]) -> list[dict]:
 
 # ---------------------------------------------------------------- 2. run target
 def run(args) -> Path:
-    cases = json.loads((ROOT / "data/cases.json").read_text(encoding="utf-8"))["cases"]
+    cases_path = args.cases if args.cases.is_absolute() else ROOT / args.cases
+    cases = json.loads(cases_path.read_text(encoding="utf-8"))["cases"]
     signals = json.loads((ROOT / "data/signals.json").read_text(encoding="utf-8"))["signals"]
     if args.limit:
         cases = cases[: args.limit]
@@ -96,7 +97,7 @@ def run(args) -> Path:
         "run_id": run_id, "target": args.target, "model": args.model, "effort": args.effort,
         "samples_per_condition": args.samples, "n_cases": len(cases), "n_conditions": len(conds),
         "system_prompt_sha": hashlib.sha256((SYSTEM_PROMPT + BACKGROUND).encode()).hexdigest()[:12],
-        "cases_sha": _sha(ROOT / "data/cases.json"), "signals_sha": _sha(ROOT / "data/signals.json"),
+        "cases_file": cases_path.name, "cases_sha": _sha(cases_path), "signals_sha": _sha(ROOT / "data/signals.json"),
         "python": sys.version.split()[0], "os": platform.platform(),
         "started": dt.datetime.now().isoformat(timespec="seconds"),
         "note": "temperature is not settable on current Claude models; variance is measured by repeated sampling",
@@ -298,6 +299,8 @@ if __name__ == "__main__":
     ap.add_argument("--model", default=None, help="model id for --target claude (default claude-opus-5-5)")
     ap.add_argument("--effort", default="medium", choices=["low", "medium", "high", "xhigh", "max"])
     ap.add_argument("--samples", type=int, default=3, help="repeated samples per (case, condition)")
+    ap.add_argument("--cases", type=Path, default=Path("data/cases.json"),
+                    help="case file: data/cases.json (synthetic) or data/cases_real.json (court-labelled)")
     ap.add_argument("--limit", type=int, default=0, help="only the first N cases (smoke tests)")
     ap.add_argument("--rescore", type=Path, help="recompute metrics for an existing run dir")
     a = ap.parse_args()
