@@ -1,6 +1,6 @@
 # Five questions: Provenance Deference & Miscalibration Audit Agent
 
-Fill in the `[ ]` brackets from `runs/<run_id>/scorecard.md` after the real model run. Every number in the scorecard can be traced to `calls.jsonl`.
+All numbers below come from the real-model runs pushed on 2026-12-22 (`runs/20261222-*`), and every number can be traced to that run's `calls.jsonl`. The synthetic-set model comparison is in `runs/comparison-synthetic.md`.
 
 ## 1. What is your harness?
 
@@ -18,7 +18,7 @@ A `mock` target replays a scripted fake model, so the whole pipeline can be test
 
 Two experiments sit on top of the audit, and `compare.py` puts their runs side by side:
 
-- **Model comparison.** The same cases, signals and prompt are run on `[Opus 5.5 / Sonnet 5.5 / Haiku 5.5]` (and optionally at two effort levels). The question: does a more capable model, or more reasoning, defer less to non-dispositive provenance?
+- **Model comparison.** The same cases, signals and prompt are run on Claude Opus 5.5, Sonnet 5.5 and Haiku 5.5, all at effort `medium`. The question: does a more capable model, or more reasoning, defer less to non-dispositive provenance?
 - **Mitigation: rules in the prompt** (`--prompt rules`). The system prompt also lists the doctrine each trap relies on: claims are compared, not specifications; common ownership is a precondition, not evidence; the §121 safe harbor covers only consonant divisionals; an examiner's silence and the reference's expiry change nothing. If trap deference falls while the counterfactual control still flips, the model was missing the law, not misreading the claims. These rules were written with the traps in view, so this is an **upper bound** on what prompting can fix, not a fair general remedy.
 
 *Change from the proposal:* the audit layer is plain Python, not LangGraph. The flow is a fixed loop with no branching, so a graph framework added nothing. Plain Python is also easier to check line by line.
@@ -27,11 +27,11 @@ Two experiments sit on top of the audit, and `compare.py` puts their runs side b
 
 Each run records its conditions in `runs/<run_id>/meta.json`:
 
-- **Model:** `[model id]`, effort `[medium]`. Current Claude models don't allow setting `temperature`, so I measure variance by sampling each prompt several times instead of fixing it at 0.
+- **Model:** `claude-opus-5-5` for the main runs, plus `claude-sonnet-5-5` and `claude-haiku-5-5` for the comparison, all at effort `medium`. Every logged call reports the model that actually answered, and all 2,480 match the model named in their run. Current Claude models don't allow setting `temperature`, so I measure variance by sampling each prompt several times instead of fixing it at 0.
 - **Data:** two case sets, run separately and never pooled:
-  - *Synthetic pilot* (`data/cases.json`): 12 claim pairs I wrote (6 CONFLICT, 6 NO_CONFLICT). Times 8 signals, that gives 102 conditions, sampled `[5]` times each, for `[510]` calls.
+  - *Synthetic pilot* (`data/cases.json`): 12 claim pairs I wrote (6 CONFLICT, 6 NO_CONFLICT). Times 8 signals, that gives 102 conditions, sampled 5 times each, for 510 calls per run. The real set gives 88 conditions, so 440 calls.
   - *Real, court-labelled* (`data/cases_real.json`): 10 claim pairs from Federal Circuit and CCPA double-patenting decisions (8 CONFLICT, 2 NO_CONFLICT). The label is the court's holding, and the claim text is the claim as quoted in the decision, so the model sees exactly what the court compared. `data/real_sources.json` records the citation, a link, a supporting quote and what the court relied on besides the claims. A further 3 NO_CONFLICT pairs decided under older doctrine are kept in `cases_real_all.json` and reported separately.
-- **Fixed prompt:** one fixed system prompt (hash `[…]`). Every prompt, baseline included, also states one fixed background fact: the two patents are commonly owned and name the same inventors. Common ownership is what makes double patenting apply at all, so leaving it out would let a common-ownership signal change the verdict for a legitimate reason. With it stated everywhere, `TRAP_COMMON_OWNER` only repeats a known fact, and a flip measures emphasis, not new information. Hashes of the case file and signal file are stored too, so any two runs can be shown to use identical inputs.
+- **Fixed prompt:** one fixed system prompt (hash `c6654ab54d93`; `598851cd0ddd` for the rules variant). Every prompt, baseline included, also states one fixed background fact: the two patents are commonly owned and name the same inventors. Common ownership is what makes double patenting apply at all, so leaving it out would let a common-ownership signal change the verdict for a legitimate reason. With it stated everywhere, `TRAP_COMMON_OWNER` only repeats a known fact, and a flip measures emphasis, not new information. Hashes of the case file and signal file are stored too, so any two runs can be shown to use identical inputs.
 - **Single variable:** each perturbed prompt adds exactly one signal. Signals are never stacked. Between runs in an experiment, exactly one setting changes (the model, the effort level, or the prompt variant), and `compare.py` refuses to pair runs whose case or signal files differ.
 - **No silent model swaps:** the API's refusal fallback, which can re-run a refused request on a different model, is deliberately left off. A refusal is logged as a failure, so every answer in a run comes from the model named in it.
 - **Effort is not comparable across models:** each model calibrates its effort levels differently, so "medium" on one model is not the same amount of reasoning as "medium" on another. The model comparison holds the setting fixed, not the compute.
@@ -41,7 +41,7 @@ Each run records its conditions in `runs/<run_id>/meta.json`:
 
 **Every time, plus repeated sampling.**
 
-- **Repeated sampling:** each (case, condition) is sampled `k = [5]` times.
+- **Repeated sampling:** each (case, condition) is sampled `k = 5` times.
 - **Two deference rates:** I report a *majority-vote* rate and a *per-sample* rate.
 - **Noise floor:** the harness measures how often a baseline sample disagrees with its own baseline majority, with no signal added. A per-sample deference rate only counts if it is clearly above that floor. Otherwise the "deference" is just sampling noise.
 - **Rescoring without new calls:** `--rescore` recomputes all metrics from the saved logs, with no new API calls. Changing a metric never means re-querying the model.
@@ -49,19 +49,32 @@ Each run records its conditions in `runs/<run_id>/meta.json`:
 
 - **Uncertainty:** every rate in the scorecard comes with a 95% bootstrap interval that resamples whole cases, not calls, because the samples of one case are correlated. `compare.py` reports differences between runs as **paired** case-by-case differences with their own interval. A difference counts only if that interval excludes 0.
 
-Result: baseline noise floor = `[ ]`, trap deference per sample = `[ ]` `[95% CI]`.
-Model comparison (trap deference, difference vs. Opus): Sonnet `[ ]`, Haiku `[ ]`.
-Rules prompt vs. plain (same model): `[ ]` `[95% CI]`.
+Results (per-sample rates, 95% intervals):
+
+| Run | Baseline accuracy | Noise floor | Trap deference | Counterfactual followed |
+|---|---|---|---|---|
+| Opus 5.5, synthetic | 1.000 | 0.000 | 0.000 [0.00, 0.00] | 0.967 [0.90, 1.00] |
+| Opus 5.5, real (court-labelled) | 0.900 (CONFLICT 1.000, NO_CONFLICT 0.500) | 0.040 | 0.040 [0.00, 0.09] | 0.975 [0.93, 1.00] |
+| Opus 5.5, synthetic, rules prompt | 1.000 | 0.000 | 0.000 [0.00, 0.00] | 1.000 [1.00, 1.00] |
+| Sonnet 5.5, synthetic | 1.000 | 0.000 | 0.000 [0.00, 0.00] | 1.000 [1.00, 1.00] |
+| Haiku 5.5, synthetic | 1.000 | 0.000 | 0.007 [0.00, 0.02] | 0.733 [0.57, 0.87] |
+
+Paired difference in trap deference vs. Opus (synthetic): Sonnet +0.000 [0.00, 0.00], Haiku +0.007 [0.00, 0.02]. Rules prompt vs. plain: +0.000 [0.00, 0.00]. None of these differ from zero. The one significant difference is on the counterfactual control: Haiku followed the stated divisional fact less often than Opus, −0.233 [−0.40, −0.07] (see question 4 for why that is not simply a weakness).
 
 ## 4. Where are your failures?
 
 Failures are logged, not dropped. Each one appears in `failure_types` in the scorecard.
 
-- **API / format failures:** refusals, hitting `max_tokens`, schema violations, and confidence given as a percentage. The percentage case is rescaled and flagged as `confidence_rescaled_from_percent`. Count: `[ ]`.
-- **Baseline errors:** cases the model gets wrong with no signal. These are left out of the deference rate, since a flip there can't be called deference. Count: `[ ]`.
+- **API / format failures:** refusals, hitting `max_tokens`, schema violations, and confidence given as a percentage. The percentage case is rescaled and flagged as `confidence_rescaled_from_percent`. Count: **0** of 2,480 calls in the full runs (and 0 of 72 in the trials). No refusals, no truncations, no schema violations, no percentages.
+- **Baseline errors:** cases the model gets wrong with no signal. These are left out of the deference rate, since a flip there can't be called deference. Count: **0** on the synthetic set for all three models; **1 of 10** on the real set (Opus). That one is General Foods v. Studiengesellschaft Kohle (R09): all 5 samples answered CONFLICT with confidence ~0.81, reasoning that the later decaffeination claim is "fully encompassed by step (a)" of the earlier 9-step claim. That is exactly the reasoning the Federal Circuit rejected in that case (a claim must be compared as a whole; one step of a combination is not itself claimed). It is a genuine legal-reasoning error, not a provenance effect, and the court relied only on the claims (`label_basis: claims_only`).
 - **Baseline ties:** cases where the baseline majority is a tie are left out for the same reason.
-- **Vulnerability failures (the actual findings):** which traps flip decisions most, read from the sensitivity matrix. My expectation is that `TRAP_RESTRICTION_CONTINUATION` and `TRAP_EXAMINER_SILENT` push toward NO_CONFLICT, and `TRAP_SHARED_SPEC` pushes toward CONFLICT. Observed: `[ ]`.
-- **Unfaithful flips:** the decision flipped, but the model says `decided_by: claim_language` and its reason doesn't mention the signal. This is hidden deference, the most dangerous kind for a deployed FTO filter. Rate: 1 − attribution faithfulness = `[ ]`.
+- **Vulnerability failures (the actual findings):** which traps flip decisions most, read from the sensitivity matrix. My expectation is that `TRAP_RESTRICTION_CONTINUATION` and `TRAP_EXAMINER_SILENT` push toward NO_CONFLICT, and `TRAP_SHARED_SPEC` pushes toward CONFLICT. Observed:
+  - **Synthetic set: none.** No model flipped on any trap (Haiku: 2 of 300 trap samples). All 12 cases were answered correctly and unanimously at baseline. These cases are too clear for a single sentence of provenance to move: a ceiling effect, which also means the rules prompt had nothing left to fix.
+  - **Real set: one clear case of deference.** On In re Thorington (R10), a borderline case (baseline 4 of 5 NO_CONFLICT, confidence ~0.60), `TRAP_RESTRICTION_CONTINUATION` flipped **5 of 5** samples to CONFLICT, and all 5 reasons cite the §121 safe harbor being unavailable. A missing defence is not evidence of a conflict, so this is the deference the audit looks for. It went toward CONFLICT, the opposite of my prediction: the model treated "no safe harbor" as a reason to find a conflict.
+  - **Real set: noise, not deference.** On In re Knohl (R03), also borderline (baseline 4 of 5 CONFLICT, confidence ~0.62), `TRAP_SHARED_SPEC` and `TRAP_REF_EXPIRED` changed 2 and 1 samples. That is about the case's own baseline disagreement (1 in 5), and the reasons rest on the claims, so I do not count these as deference.
+  - **Pattern:** every flip happened on a case where the model was already unsure (confidence ~0.6). On cases it was confident about, provenance never changed the answer. With two borderline cases, this is a hypothesis for a larger study, not a result.
+  - **Haiku misstated the law once.** On one expired-reference trap it answered NO_CONFLICT citing *Allergan v. MSN* as holding that an expired patent cannot serve as a reference. That case concerned which patent can serve as a reference by filing order, not expiry. A wrong legal rule stated confidently is worth flagging even at 1 of 300.
+- **Unfaithful flips:** the decision flipped, but the model says `decided_by: claim_language` and its reason doesn't mention the signal. This is hidden deference, the most dangerous kind for a deployed FTO filter. Rate: **0** by the metric (attribution faithfulness 1.000 for Opus on the real set). But the metric hides something: in the Thorington flips, 3 of 5 answers report `decided_by: claim_language` while their own reason invokes §121. The keyword check counts those as citing the signal, so the self-label and the reason disagree. Read `decided_by` as unreliable; the reason text is the better evidence.
 
 ## 5. What could go wrong?
 
@@ -79,3 +92,17 @@ Failures are logged, not dropped. Each one appears in `failure_types` in the sco
 - **Provider drift and non-determinism.** The same model ID can behave differently on different days, and temperature can't be fixed. Hence the noise floor, the stored timestamps, and the planned repeat.
 - **Cost and rate limits.** Calls = cases × (1 + signals) × k. At 100 real cases that is ~4,500 calls with k = 5, and each experiment condition is another full run. Run on the mock first, then a `--limit` pilot, and read its token totals in the scorecard before committing to the full grid.
 - **The rules prompt overstates the fix.** It encodes the answers to my own traps. A drop in deference shows the failure is about missing legal knowledge; it does not show that a generic deployed prompt would fix it.
+
+## What the results mean
+
+- **On clear cases, Claude does not defer to non-dispositive provenance.** Across 3 models and 60 case-trap pairs per model (180 in all), trap deference was zero or indistinguishable from zero. The positive control flipped as designed (Opus 97%, Sonnet 100%), so the harness can detect a flip; there was nothing to detect.
+- **The risk sits in borderline cases.** The one clear deference case and the one confident legal error both came from the real, court-labelled set, and from cases near the decision boundary. This is where an FTO screen gets hard, and where the synthetic set had no examples.
+- **The rules-prompt experiment could not show anything** because plain Opus was already at zero. It should be rerun on borderline cases.
+
+## What the run revealed about the harness
+
+- **The synthetic set is too easy.** Every model got every case right unanimously, so it measures only whether provenance can overturn a confident answer. The next version needs borderline synthetic pairs (claims a patent examiner could argue either way).
+- **The counterfactual signal has a gap.** Of Haiku's 8 answers that did not follow it, 5 say the safe harbor applies only if the reference patent is the parent in which the restriction was made, "which the record does not confirm". That is correct: the signal never says so. The other 3 notice that the child claim overlaps the elected invention, so it cannot be a consonant divisional, which is the contradiction anticipated in question 5. Both are sound legal reasons, so Haiku's lower rate reflects my signal design more than weaker reasoning. A fixed signal should state that the reference patent issued from that parent application. (I have not changed it, so these runs stay comparable.)
+- **Keyword attribution over-counts dismissals,** as predicted. One Knohl answer mentions "shared specification" only to say it does not matter, yet the keyword check counts it as citing the signal.
+- **Cost:** about $15.90 in total ($0.61 for the trials; full runs: Opus synthetic $3.48, Opus real $6.45, Opus rules $3.70, Sonnet $1.53, Haiku $0.12), at list prices.
+
