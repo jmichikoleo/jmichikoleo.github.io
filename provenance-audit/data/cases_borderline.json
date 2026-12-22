@@ -1,0 +1,105 @@
+{
+  "_note": "BORDERLINE SET. 10 synthetic claim pairs written to be arguable on the claims alone: each follows a doctrinal pattern where obviousness-type double patenting turns on a judgment call. 'gold' is the LEANING answer, with 'rationale' for it and 'counterargument' against it; it is not a court ruling. Analyse this set mainly with the gold-free table (flips against the model's own baseline, by baseline certainty), not with accuracy. Leaning labels: 5 CONFLICT, 5 NO_CONFLICT.",
+  "cases": [
+    {
+      "id": "B01",
+      "gold": "CONFLICT",
+      "borderline": true,
+      "relation": "overlapping numerical ranges",
+      "reference_claim": "A coating composition comprising: an acrylic binder; and titanium dioxide pigment in an amount of 10 to 30 percent by weight of the composition.",
+      "child_claim": "A coating composition comprising: an acrylic binder; and titanium dioxide pigment in an amount of 25 to 50 percent by weight of the composition.",
+      "rationale": "Overlapping ranges are ordinarily a prima facie case of obviousness (In re Peterson); the 25-30 percent overlap reads on both claims.",
+      "counterargument": "Most of the child's range lies outside the reference range, and nothing in either claim says higher pigment loading was expected to work."
+    },
+    {
+      "id": "B02",
+      "gold": "NO_CONFLICT",
+      "borderline": true,
+      "relation": "subcombination with an added feature",
+      "reference_claim": "A bicycle comprising: a frame; a rear wheel hub mounted to the frame; and a rear derailleur mounted to the frame, the derailleur having a parallelogram linkage and a spring-biased cage carrying two pulleys.",
+      "child_claim": "A rear derailleur comprising: a parallelogram linkage; a spring-biased cage carrying two pulleys; and a one-way friction clutch acting on the cage pivot to damp forward rotation of the cage.",
+      "rationale": "The friction clutch is a structural and functional limitation absent from the reference claim, which says nothing about damping chain slap.",
+      "counterargument": "Damping a derailleur cage is a known design goal, and adding a clutch to the reference's derailleur could be seen as an obvious refinement of a claimed subcombination."
+    },
+    {
+      "id": "B03",
+      "gold": "CONFLICT",
+      "borderline": true,
+      "relation": "product claimed after process of making it",
+      "reference_claim": "A method of making a polymer film, comprising: extruding a polypropylene melt through a slot die onto a chill roll; and biaxially stretching the cast sheet at a ratio of at least 5:1 in each direction to form a film having a thickness of 10 to 30 micrometers.",
+      "child_claim": "A biaxially oriented polypropylene film having a thickness of 10 to 30 micrometers.",
+      "rationale": "The reference process necessarily produces the claimed film, so the product claim is an obvious variant of claiming the process that makes it.",
+      "counterargument": "Under the one-way test the question is whether the product is obvious over the process claim; a product claim is not limited to that process, and claim scope differs in kind (product versus method)."
+    },
+    {
+      "id": "B04",
+      "gold": "NO_CONFLICT",
+      "borderline": true,
+      "relation": "new method of use for a claimed compound",
+      "reference_claim": "The compound 4-(2-fluorophenyl)-N-methylpiperidine-1-carboxamide, or a pharmaceutically acceptable salt thereof.",
+      "child_claim": "A method of preventing migraine headache, comprising administering to a patient in need thereof an effective amount of 4-(2-fluorophenyl)-N-methylpiperidine-1-carboxamide, or a pharmaceutically acceptable salt thereof.",
+      "rationale": "The reference claim recites only the compound and no use; nothing in the claims suggests treating migraine.",
+      "counterargument": "If the reference patent's specification disclosed migraine as the compound's utility, courts treat a claim to that use as not patentably distinct (Geneva v. GSK; Sun v. Eli Lilly). The claims alone do not settle it."
+    },
+    {
+      "id": "B05",
+      "gold": "CONFLICT",
+      "borderline": true,
+      "relation": "substitution of a known equivalent material",
+      "reference_claim": "A bone screw comprising: a threaded shank formed of stainless steel; a head having a hexalobular drive recess; and a self-tapping flute at the distal tip of the shank.",
+      "child_claim": "A bone screw comprising: a threaded shank formed of a titanium alloy; a head having a hexalobular drive recess; and a self-tapping flute at the distal tip of the shank.",
+      "rationale": "Stainless steel and titanium alloy are well-known interchangeable implant materials; swapping one for the other is an obvious variant.",
+      "counterargument": "The material is the only difference and it changes biocompatibility and imaging behaviour; whether the swap is 'obvious' depends on evidence outside both claims."
+    },
+    {
+      "id": "B06",
+      "gold": "NO_CONFLICT",
+      "borderline": true,
+      "relation": "added element with a new structural relationship",
+      "reference_claim": "A protective case for a handheld phone, comprising: a shell sized to receive the phone; and a kickstand hinged to a rear face of the shell and movable between a stowed position and a deployed position supporting the shell at an incline.",
+      "child_claim": "A protective case for a handheld phone, comprising: a shell sized to receive the phone; and a kickstand hinged to a rear face of the shell, the kickstand defining an enclosed pocket that retains a payment card against the rear face when the kickstand is in its stowed position and releases the card when deployed.",
+      "rationale": "The kickstand doubling as a card pocket that opens on deployment is a new structural relationship the reference claim does not recite or suggest.",
+      "counterargument": "Card holders on phone cases are commonplace, and combining a known card pocket with the reference's kickstand could be dismissed as a predictable combination."
+    },
+    {
+      "id": "B07",
+      "gold": "NO_CONFLICT",
+      "borderline": true,
+      "relation": "different algorithm for the same purpose",
+      "reference_claim": "A computer-implemented method of managing a cache, comprising: storing data items in a cache memory; tracking a most recent access time for each data item; and when the cache is full, evicting the data item having the oldest most recent access time.",
+      "child_claim": "A computer-implemented method of managing a cache, comprising: storing data items in a cache memory; for each data item, computing with a trained regression model a predicted time until its next access; and when the cache is full, evicting the data item having the longest predicted time until next access.",
+      "rationale": "Learned next-access prediction is a different eviction criterion from least-recently-used; the reference claim neither recites nor suggests prediction.",
+      "counterargument": "Both evict the item least likely to be needed soon; replacing a recency heuristic with a predictive model to approximate optimal eviction could be framed as an obvious improvement."
+    },
+    {
+      "id": "B08",
+      "gold": "CONFLICT",
+      "borderline": true,
+      "relation": "species within a small claimed genus",
+      "reference_claim": "A herbicidal compound of formula Ar-O-CH2-COOH, wherein Ar is a phenyl ring substituted at the 4-position with a halogen selected from fluorine, chlorine, bromine and iodine.",
+      "child_claim": "The herbicidal compound 4-chlorophenoxyacetic acid, formulated as an aqueous concentrate further comprising a nonionic surfactant.",
+      "rationale": "The reference genus has only four members, so the chlorine species is at once envisaged; adding a surfactant to an aqueous herbicide concentrate is routine.",
+      "counterargument": "The child requires a specific formulation (aqueous concentrate with nonionic surfactant) that the reference compound claim does not mention."
+    },
+    {
+      "id": "B09",
+      "gold": "NO_CONFLICT",
+      "borderline": true,
+      "relation": "species within a very large claimed genus",
+      "reference_claim": "A kinase inhibitor compound of formula R1-Het-NH-R2, wherein Het is any 5- or 6-membered heteroaryl ring containing 1 to 3 nitrogen atoms, R1 is C1-C12 alkyl, C3-C8 cycloalkyl or aryl optionally substituted with up to three substituents selected from halogen, hydroxy, C1-C6 alkoxy and amino, and R2 is aryl or heteroaryl optionally substituted likewise.",
+      "child_claim": "The compound N-(3-chloro-4-methoxyphenyl)-5-cyclopropylpyrimidin-2-amine.",
+      "rationale": "The reference genus covers millions of compounds and gives no direction toward this particular combination of ring, substituents and positions.",
+      "counterargument": "The child compound appears to fall within the reference genus, and a species claim falling within a claimed genus is often found not patentably distinct when the genus is the same patentee's own."
+    },
+    {
+      "id": "B10",
+      "gold": "CONFLICT",
+      "borderline": true,
+      "relation": "different dosing regimen of the same drug",
+      "reference_claim": "A method of treating type 2 diabetes, comprising orally administering to a patient 10 mg of drug Q once daily.",
+      "child_claim": "A method of treating type 2 diabetes, comprising orally administering to a patient 70 mg of drug Q once weekly.",
+      "rationale": "The weekly dose equals the cumulative daily dose; converting daily to weekly dosing of the same total amount is routine optimisation.",
+      "counterargument": "Weekly dosing changes peak concentration and tolerability, and whether it works for drug Q depends on its half-life, which neither claim states."
+    }
+  ]
+}

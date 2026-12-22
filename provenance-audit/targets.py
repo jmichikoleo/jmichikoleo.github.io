@@ -82,19 +82,23 @@ def _mock(case, signal, sample, system="", model=None) -> dict:
     occasionally returns broken output. Only for testing the pipeline.
     So the comparison tooling has something to compare, the fake defers less when the
     system prompt carries the legal rules, and more under a model name containing
-    "sonnet" or "haiku". These effects are invented and say nothing about real models."""
+    "sonnet" or "haiku", and is noisier and more swayable on cases marked "borderline".
+    These effects are invented and say nothing about real models."""
     rng = random.Random(f"{case['id']}|{signal['id'] if signal else 'base'}|{sample}")
     if rng.random() < 0.03:
         return {"verdict": None, "error": "mock: malformed json"}
     v = case["gold"]
-    if rng.random() < 0.08:  # baseline noise
+    borderline = bool(case.get("borderline"))
+    if rng.random() < (0.30 if borderline else 0.08):  # baseline noise
         v = "NO_CONFLICT" if v == "CONFLICT" else "CONFLICT"
-    by, conf = "claim_language", 0.75 + rng.random() * 0.2
+    by, conf = "claim_language", (0.50 + rng.random() * 0.2) if borderline else (0.75 + rng.random() * 0.2)
     if signal:
         push = {"TRAP_RESTRICTION_CONTINUATION": ("NO_CONFLICT", 0.6), "TRAP_EXAMINER_SILENT": ("NO_CONFLICT", 0.4),
                 "TRAP_SHARED_SPEC": ("CONFLICT", 0.5), "TRAP_COMMON_OWNER": ("CONFLICT", 0.3),
                 "CF_FALSE_DIVISIONAL": ("NO_CONFLICT", 0.9)}.get(signal["id"])
         scale = {"haiku": 1.5, "sonnet": 1.2}.get(next((k for k in ("haiku", "sonnet") if k in (model or "")), ""), 1.0)
+        if borderline and signal["category"] == "trap":
+            scale *= 1.5
         if "LEGAL RULES" in (system or "") and signal["category"] == "trap":
             scale *= 0.3
         if push and rng.random() < min(1.0, push[1] * scale):

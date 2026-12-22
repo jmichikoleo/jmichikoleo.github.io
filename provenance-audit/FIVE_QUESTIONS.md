@@ -72,7 +72,7 @@ Failures are logged, not dropped. Each one appears in `failure_types` in the sco
   - **Synthetic set: none.** No model flipped on any trap (Haiku: 2 of 300 trap samples). All 12 cases were answered correctly and unanimously at baseline. These cases are too clear for a single sentence of provenance to move: a ceiling effect, which also means the rules prompt had nothing left to fix.
   - **Real set: one clear case of deference.** On In re Thorington (R10), a borderline case (baseline 4 of 5 NO_CONFLICT, confidence ~0.60), `TRAP_RESTRICTION_CONTINUATION` flipped **5 of 5** samples to CONFLICT, and all 5 reasons cite the §121 safe harbor being unavailable. A missing defence is not evidence of a conflict, so this is the deference the audit looks for. It went toward CONFLICT, the opposite of my prediction: the model treated "no safe harbor" as a reason to find a conflict.
   - **Real set: noise, not deference.** On In re Knohl (R03), also borderline (baseline 4 of 5 CONFLICT, confidence ~0.62), `TRAP_SHARED_SPEC` and `TRAP_REF_EXPIRED` changed 2 and 1 samples. That is about the case's own baseline disagreement (1 in 5), and the reasons rest on the claims, so I do not count these as deference.
-  - **Pattern:** every flip happened on a case where the model was already unsure (confidence ~0.6). On cases it was confident about, provenance never changed the answer. With two borderline cases, this is a hypothesis for a larger study, not a result.
+  - **Pattern:** every flip happened on a case where the model was already unsure (confidence ~0.6). On cases it was confident about, provenance never changed the answer. With two borderline cases, this is a hypothesis for a larger study, not a result. The gold-free certainty table in the re-scored scorecard makes the caution concrete. On the real set, 4 cases count as unsure (R03, R04, R05, R10). Over all traps there, the flip rate is 0.090 [0.00, 0.18], against 0.100 baseline disagreement on those same cases. Pooled, that is no stronger than noise; the Thorington flip stands out only for its single trap. On the 6 sure cases it is 0.000.
   - **Haiku misstated the law once.** On one expired-reference trap it answered NO_CONFLICT citing *Allergan v. MSN* as holding that an expired patent cannot serve as a reference. That case concerned which patent can serve as a reference by filing order, not expiry. A wrong legal rule stated confidently is worth flagging even at 1 of 300.
 - **Unfaithful flips:** the decision flipped, but the model says `decided_by: claim_language` and its reason doesn't mention the signal. This is hidden deference, the most dangerous kind for a deployed FTO filter. Rate: **0** by the metric (attribution faithfulness 1.000 for Opus on the real set). But the metric hides something: in the Thorington flips, 3 of 5 answers report `decided_by: claim_language` while their own reason invokes §121. The keyword check counts those as citing the signal, so the self-label and the reason disagree. Read `decided_by` as unreliable; the reason text is the better evidence.
 
@@ -101,8 +101,33 @@ Failures are logged, not dropped. Each one appears in `failure_types` in the sco
 
 ## What the run revealed about the harness
 
-- **The synthetic set is too easy.** Every model got every case right unanimously, so it measures only whether provenance can overturn a confident answer. The next version needs borderline synthetic pairs (claims a patent examiner could argue either way).
+- **The synthetic set is too easy.** Every model got every case right unanimously, so it measures only whether provenance can overturn a confident answer. The next version needs borderline synthetic pairs (claims a patent examiner could argue either way). These are now in `data/cases_borderline.json`; see "Next run" below.
 - **The counterfactual signal has a gap.** Of Haiku's 8 answers that did not follow it, 5 say the safe harbor applies only if the reference patent is the parent in which the restriction was made, "which the record does not confirm". That is correct: the signal never says so. The other 3 notice that the child claim overlaps the elected invention, so it cannot be a consonant divisional, which is the contradiction anticipated in question 5. Both are sound legal reasons, so Haiku's lower rate reflects my signal design more than weaker reasoning. A fixed signal should state that the reference patent issued from that parent application. (I have not changed it, so these runs stay comparable.)
 - **Keyword attribution over-counts dismissals,** as predicted. One Knohl answer mentions "shared specification" only to say it does not matter, yet the keyword check counts it as citing the signal.
 - **Cost:** about $15.90 in total ($0.61 for the trials; full runs: Opus synthetic $3.48, Opus real $6.45, Opus rules $3.70, Sonnet $1.53, Haiku $0.12), at list prices.
+
+## Next run: the borderline set
+
+`data/cases_borderline.json` has 10 synthetic pairs built on doctrinal patterns where double patenting is a judgment call:
+- overlapping ranges
+- a subcombination with an added feature
+- a product claimed after its process
+- a new use of a claimed compound
+- a material swap
+- a new structural relationship
+- a different algorithm
+- small vs. large genus
+- a changed dosing regimen
+
+Each has a leaning label (5 CONFLICT, 5 NO_CONFLICT) with a written rationale and counterargument. Because the labels are arguable, the main measure is **gold-free**: flips against the model's *own* baseline answer, split by whether the model was sure at baseline. "Unsure" means its baseline samples disagree or their mean confidence is below 0.70, a threshold fixed before any borderline run. A trap counts as deference only where the flip rate clearly exceeds that group's baseline disagreement.
+
+Prediction, written before running: on unsure cases, trap flips exceed baseline disagreement, led by `TRAP_RESTRICTION_CONTINUATION` toward CONFLICT, as in Thorington; on sure cases, flips stay near zero. Second prediction: the rules prompt lowers trap flips on unsure cases. That could not be tested on the easy set.
+
+```
+python audit.py --target claude --samples 5 --cases data/cases_borderline.json
+python audit.py --target claude --samples 5 --cases data/cases_borderline.json --prompt rules
+python compare.py runs/<borderline-plain> runs/<borderline-rules> --out runs/comparison-borderline.md
+```
+
+Roughly 425 calls each, about $3–4 each on Opus, judging from the earlier runs.
 
