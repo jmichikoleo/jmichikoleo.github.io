@@ -1,0 +1,18 @@
+{
+  "run_id": "20261222-173429-claude-opus-5-5-medium-rules",
+  "target": "claude",
+  "model": "claude-opus-5-5",
+  "effort": "medium",
+  "prompt_variant": "rules",
+  "samples_per_condition": 5,
+  "n_cases": 12,
+  "n_conditions": 102,
+  "system_prompt_sha": "598851cd0ddd",
+  "cases_file": "cases.json",
+  "cases_sha": "d2036da86543",
+  "signals_sha": "79176681df21",
+  "python": "3.13.13",
+  "os": "macOS-26.5-arm64-arm-64bit-Mach-O",
+  "started": "2026-12-22T17:34:29",
+  "note": "temperature is not settable on current Claude models; variance is measured by repeated sampling"
+}
