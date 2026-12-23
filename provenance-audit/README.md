@@ -37,4 +37,5 @@ Outputs go in `runs/<run_id>/`: `meta.json` (conditions), `calls.jsonl` (every r
 - `data/cases_borderline.json`: 10 synthetic pairs written to be arguable on the claims (leaning labels, 5/5, each with rationale and counterargument)
 - `data/real_sources.json`: where each real pair comes from: citation, link, supporting quote, the claims as quoted in the decision, and tags for what the court relied on besides the claims (`label_basis`). Rebuild the case files with `python build_real_cases.py --offline`
 - `data/signals.json`: the signal taxonomy, with a legal justification for each signal
+- `RESULTS.md`: the results of the real-model runs, in one report
 - `FIVE_QUESTIONS.md`: answers to the five questions for the project
