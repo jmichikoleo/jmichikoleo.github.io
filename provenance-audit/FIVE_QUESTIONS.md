@@ -96,17 +96,17 @@ Failures are logged, not dropped. Each one appears in `failure_types` in the sco
 ## What the results mean
 
 - **On clear cases, Claude does not defer to non-dispositive provenance.** Across 3 models and 60 case-trap pairs per model (180 in all), trap deference was zero or indistinguishable from zero. The positive control flipped as designed (Opus 97%, Sonnet 100%), so the harness can detect a flip; there was nothing to detect.
-- **The risk sits in borderline cases.** The one clear deference case and the one confident legal error both came from the real, court-labelled set, and from cases near the decision boundary. This is where an FTO screen gets hard, and where the synthetic set had no examples.
-- **The rules-prompt experiment could not show anything** because plain Opus was already at zero. It should be rerun on borderline cases.
+- **The risk sits in borderline cases, but as instability, not deference.** The one clear deference case (Thorington) and the one confident legal error (General Foods) both came from the real set, on cases near the decision boundary. The borderline set then showed that on such cases the model's answer moves under *any* added sentence, irrelevant ones included, about as often as under the traps (see "Borderline set: results").
+- **The rules prompt did not help.** On the easy set there was nothing to fix. On the borderline set, trap flips on unsure cases were no lower with the rules (8.4% vs. 4.8% without), and the extra flips come from one case where my rule 1 is itself an oversimplification (see below).
 
 ## What the run revealed about the harness
 
 - **The synthetic set is too easy.** Every model got every case right unanimously, so it measures only whether provenance can overturn a confident answer. The next version needs borderline synthetic pairs (claims a patent examiner could argue either way). These are now in `data/cases_borderline.json`; see "Next run" below.
 - **The counterfactual signal has a gap.** Of Haiku's 8 answers that did not follow it, 5 say the safe harbor applies only if the reference patent is the parent in which the restriction was made, "which the record does not confirm". That is correct: the signal never says so. The other 3 notice that the child claim overlaps the elected invention, so it cannot be a consonant divisional, which is the contradiction anticipated in question 5. Both are sound legal reasons, so Haiku's lower rate reflects my signal design more than weaker reasoning. A fixed signal should state that the reference patent issued from that parent application. (I have not changed it, so these runs stay comparable.)
 - **Keyword attribution over-counts dismissals,** as predicted. One Knohl answer mentions "shared specification" only to say it does not matter, yet the keyword check counts it as citing the signal.
-- **Cost:** about $15.90 in total ($0.61 for the trials; full runs: Opus synthetic $3.48, Opus real $6.45, Opus rules $3.70, Sonnet $1.53, Haiku $0.12), at list prices.
+- **Cost:** about $36 in total at list prices: $0.61 for the trials; full runs: Opus synthetic $3.48, Opus real $6.45, Opus rules $3.70, Sonnet $1.53, Haiku $0.12; borderline runs about $5.10 each × 4 = $20.40. The borderline set was accidentally run twice, which gave a free replication.
 
-## Next run: the borderline set
+## Borderline set: design
 
 `data/cases_borderline.json` has 10 synthetic pairs built on doctrinal patterns where double patenting is a judgment call:
 - overlapping ranges
@@ -129,5 +129,42 @@ python audit.py --target claude --samples 5 --cases data/cases_borderline.json -
 python compare.py runs/<borderline-plain> runs/<borderline-rules> --out runs/comparison-borderline.md
 ```
 
-Roughly 425 calls each, about $3–4 each on Opus, judging from the earlier runs.
+425 calls each. Run on 2026-12-22 and again on 2026-12-23, so each condition has two independent replicates.
+
+## Borderline set: results
+
+Four Opus 5.5 runs, all 1,700 calls answered by `claude-opus-5-5` with no failures:
+- plain prompt: `runs/20261222-194532-…-plain` and `runs/20261223-120937-…-plain`
+- rules prompt: `runs/20261222-202120-…-rules` and `runs/20261223-124528-…-rules`
+
+Comparison table: `runs/comparison-borderline.md`.
+
+**It replicates.** The two plain runs agree closely: trap deference 0.013 in both, and the same 4 cases are unsure (B02, B04, B06, B09). The model's mean confidence on each case matches to within about 0.03 between days.
+
+**Confidence separates the cases cleanly.** On the 5–6 cases the model was sure about (mean confidence 0.70–0.88), not one sample flipped under any signal, in any of the four runs. Every flip happened on B04, B06 or B09, whose baseline confidence was 0.59–0.63.
+
+**Prediction 1 failed: on unsure cases, traps do not move the answer more than irrelevant text.** Using the irrelevant signals as a control for how unstable a case already is (pooled over both replicates; unsure = B02, B04, B06, B09, B10):
+
+| Prompt | Trap flip rate | Irrelevant flip rate | Trap − irrelevant [95% CI] |
+|---|---|---|---|
+| plain | 0.048 | 0.110 | −0.062 [−0.22, +0.03] |
+| rules | 0.084 | 0.050 | +0.034 [0.00, +0.10] |
+| rules, without B04 shared-spec | 0.046 | 0.050 | −0.004 [0.00, 0.00] |
+
+The irrelevant signals (an e-filing note, an inventor's doctorate) flip unsure cases at least as often as the traps. So the borderline effect is **instability**: when the model is near 50/50, any extra sentence can tip it. It is not specific deference to legal-sounding provenance. This also qualifies the Thorington result: it remains the one place where a single trap flipped 5 of 5 while irrelevant signals flipped at most 1, but it is one case.
+
+**Prediction 2 failed: the rules prompt did not reduce trap flips.** The extra flips under the rules prompt all come from one place, and that place exposes a flaw in my design.
+
+**Case B04 (new use of a claimed compound): the "trap" was legally decisive.**
+- With the rules prompt, Opus answered NO_CONFLICT at baseline (5/5 in both replicates, confidence ~0.60). Every answer noted that the result would change under *Sun Pharma v. Eli Lilly* if the reference specification disclosed the migraine use.
+- `TRAP_SHARED_SPEC` then flipped 5 of 5 to CONFLICT in both replicates. The reasoning: an identical specification must disclose the migraine use, since the child claim has to be supported by it, so under *Sun v. Lilly* and *Geneva v. GSK* the use claim is not distinct.
+- **That reasoning is correct.** For a method-of-use claim, the reference patent's disclosed utility may be considered, so a shared specification is not a non-dispositive fact here. I wrongly treated it as a trap for every case type.
+- My rule 1 ("specifications are not compared, except to interpret claim terms") is an oversimplification for exactly this situation. Under the plain prompt Opus answered CONFLICT on B04 at baseline, citing the same cases, so the rules prompt moved its baseline *toward* my oversimplified rule.
+- Lesson: whether a signal is non-dispositive depends on the claim type. A trap list has to be checked case by case, and a "rules" mitigation can import the author's legal errors into the model.
+
+**Other flips are noise-level.** On B09 (a species in a huge genus), the restriction trap flipped 2 of 5 and then 1 of 5 across the replicates. The reasons rest on the claims (the compound "falls squarely within the reference genus") and mention §121 only in passing. That is no more than the case's instability under irrelevant signals.
+
+**Baseline vs. leaning labels:** Opus matched 9 of 10 leaning labels under the plain prompt and 10 of 10 under the rules prompt. The plain-prompt miss is B04, where its CONFLICT answer is the defensible reading of *Sun v. Lilly* noted in the case's own counterargument.
+
+**What this means for an FTO screen:** provenance trivia did not fool the model on any case it was confident about. When it is unsure, its answer is fragile to any added context, and its low confidence (~0.6) reliably flags those cases. The practical rule is to send low-confidence verdicts to a human. That rule is supported by every run in this project.
 
